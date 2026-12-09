@@ -28,3 +28,21 @@ Aucun prix, montant ni marge ici (règle C:LYNK) : les chiffres vont dans BILLIN
 - Bouteille couchée (300 mm > 150 mm de hauteur). Intérieur utile estimé ~340 × 340 × 140 mm (carton gris 2–3 mm + papier).
 - Implantation en 3 couloirs : bouteille / bouquet / dessous de bouteille + coasters ; leaflet posé sur le dessus sous le papier de soie (ou dans le couvercle).
 - 2 fermetures à chiffrer : A fourreau coulissant, B couvercle à charnière + ruban.
+
+## Arborescence de travail
+| Session | Où | Rôle | Dépend de |
+|---|---|---|---|
+| Mère (cette session) | cloud | contexte, arbitrages, sourcing, suivi | — |
+| SB · 3D coffret presse | poste local (Blender) | options A/B, calage, rendus basse déf | — |
+| SB · 3D tote + cooler | poste local (Blender) | tote 3 × 2, housse | — |
+| SB · Plans techniques de principe | poste local | TD devis A3 (skill clynk-technical-plans) | 3D |
+| SB · Demandes de devis | cloud ou local | brouillons Infomaniak par lot | plans (PJ) |
+
+## Fabricants français (recherche du 9 déc., à confirmer par devis)
+[V] = lu sur une source ouverte · [E] = estimation
+- Coffret rigide : Cartonnages BES, Grignan (26) — cartonnage recouvert, dorure, gaufrage, façonnage main, depuis 1927 [V annuaires ; site officiel non trouvé]. Piste n° 1. Prestige Packaging Industries [V fiche Usine Nouvelle] — peut-être surdimensionné pour 300 ex. [E].
+- Calage pulpe : Ecofeutre, Le Sourn (56) [V presse] — outillage de moule probablement disproportionné pour 300 ex. [E] → calage carton du cartonnier en solution de base.
+- Leaflet ensemencé : Papier Ensemencé, Paris [V site] — devis 24 h annoncé, MOQ à confirmer.
+- Papier de soie : Créastyl, Roubaix (59) [V presse, Origine France Garantie] — soie imprimé 300 ex. non confirmé.
+- Fleurs papier : ateliers artisanaux (Paris, Belgique) — capacité 300–600 pièces douteuse [E].
+- France peu pertinente [E] : liège et céramique (Portugal / Italie), tote jute 6 bouteilles (FF Packaging, Pays-Bas [V]), housse cooler (PT / PL / NL).
