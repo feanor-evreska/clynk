@@ -5,8 +5,8 @@ Packly : cotes saisies = **mesures internes**. Feuille d'impression max 725 × 1
 
 | Pièce | Modèle Packly | Matériau | Int. a × b × h (mm) | Ext. estimé (mm) | Impression |
 |---|---|---|---|---|---|
-| Étui | Boîte linéaire · pattes opposées inversées | SBS blanc 400 (0,485) | 347 × 147 × 349 | ≈ 348 × 148 × 350 | CMJN, vernis mat, logo crème [à arbitrer : vernis sélectif relief vs dorure] |
-| Plateau (tiroir) | Plateau sans points de collage · 2 pattes emboîtables | Cannelure E + SBS (~1,7) | 340 × 340 × 142 | ≈ 343 × 343 × 144 | CMJN sauge |
+| Étui | Boîte linéaire · pattes opposées inversées | SBS blanc 400 (0,485) | 347 × 147 × 349 | ≈ 348 × 148 × 350 | CMJN, vernis mat, logo crème + **vernis sélectif en relief** (monogramme festonné, filet de cadre, logotype) — conforme au gabarit AO « vernis sélectif ou embossage » |
+| Plateau (tiroir) | Plateau sans points de collage · 2 pattes emboîtables | Cannelure E + SBS (~1,7) | 340 × 340 × 142 | ≈ 343 × 343 × 144 | CMJN, sans finition spéciale (AO : intérieur « print offset sans amélioration ») · couleur à arbitrer : sauge (rendu v4) ou 567 (gabarit AO) |
 | Rehausse | Calage découpe interne (sans découpe) | Cannelure E + SBS | 335 × 335 × 36 | ≈ 338 × 338 × 38 | Non |
 | Calage | Calage découpe interne · `decoupe_calage_335.dxf` | Cannelure E + SBS | 335 × 335 × 50 | ≈ 338 × 338 × 52 | CMJN crème |
 
