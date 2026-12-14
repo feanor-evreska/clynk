@@ -1,0 +1,40 @@
+{
+  "_note": "Toutes les cotes en mm. Modifier ici puis relancer coffret.py. [C] = fait client (AO / mail 8 déc.), [H] = hypothèse C:LYNK à confirmer par le fournisseur.",
+
+  "coffret_ext_L": 350,        "_coffret_ext_L": "[C] extérieur",
+  "coffret_ext_P": 350,        "_coffret_ext_P": "[C] extérieur",
+  "coffret_ext_H": 150,        "_coffret_ext_H": "[C] extérieur",
+
+  "carton_gris": 2.5,          "_carton_gris": "[H] carton gris 2,5 mm (2 à 3 mm selon cartonnier)",
+  "papier_habillage": 0.3,     "_papier_habillage": "[H] papier texturé + contrecollage, compté sur chaque face habillée",
+  "jeu_coulissant": 1.0,       "_jeu_coulissant": "[H] jeu par côté entre fourreau et tiroir",
+
+  "bouteille_D_nominal": 96.5, "_bouteille_D_nominal": "[C]",
+  "bouteille_D_tol": 1.7,      "_bouteille_D_tol": "[C] ± 1,7",
+  "bouteille_L": 300,          "_bouteille_L": "[C] « prévoir plus pour le moule »",
+  "bouteille_L_marge": 10,     "_bouteille_L_marge": "[H] marge moule",
+  "jeu_calage": 2.0,           "_jeu_calage": "[H] jeu par côté dans les alvéoles",
+  "bouteille_enfoncement": 0.6, "_bouteille_enfoncement": "[H] part du Ø noyée dans le calage",
+
+  "bouquet_L": 250,            "_bouquet_L": "[C] ~250",
+  "bouquet_l": 100,            "_bouquet_l": "[C] ~100",
+  "bouquet_ep": 60,            "_bouquet_ep": "[H] épaisseur inconnue",
+
+  "dessous_D": 100,            "_dessous_D": "[C] ~100",
+  "dessous_ep": 15,            "_dessous_ep": "[H]",
+  "coaster_D": 80,             "_coaster_D": "[C deck] sous le dessous de bouteille",
+  "coaster_ep": 4,             "_coaster_ep": "[H] liège + film",
+  "coaster_nb": 4,             "_coaster_nb": "[H] quantité à confirmer",
+
+  "leaflet_L": 148,            "_leaflet_L": "[C] A6",
+  "leaflet_l": 105,            "_leaflet_l": "[C] A6",
+  "leaflet_ep": 2,             "_leaflet_ep": "[H] 8 p. papier texturé",
+  "soie_ep": 1,                "_soie_ep": "[H] papier de soie froissé, marge",
+
+  "calage_H": 75,              "_calage_H": "[H] hauteur du calage carton",
+  "encoche_doigt_D": 30,       "_encoche_doigt_D": "[H] encoches de préhension",
+
+  "B_hauteur_couvercle": 40,   "_B_hauteur_couvercle": "[H] option B : hauteur du couvercle à charnière",
+  "A_tirette_l": 25,           "_A_tirette_l": "[H] option A : fente ruban de tirage",
+  "A_tirette_h": 4
+}
