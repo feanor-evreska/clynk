@@ -47,3 +47,69 @@ Source : rendus Blender HD du 15-12-2026, dans ce dossier (2560 × 1440 pour l'a
 - Le motif garde sa taille et sa couleur, et ne se déforme pas en texte. On ne découvre pas le contenu caché par la soie.
 
 ## Fiches par image
+
+Pour chaque image : coller le **préfixe commun**, puis la ligne « Change only » de la fiche.
+
+### A1 · `…v1-ferme-3-4-hd` : coffret fermé, 3/4 face
+- Verrouillé :
+  - caméra en 3/4 haute ;
+  - boîte carrée fermée, centrée ;
+  - dessus avec le monogramme « sb » dans un médaillon festonné et un filet crème ;
+  - logotype « SECRET BEAUTANIC » sur la face avant gauche ;
+  - fond studio gris clair.
+- Change only : *Make the green printed board look like real matte coated paperboard: very fine paper grain, slightly softened edges and folds with a thin lighter edge, soft natural contact shadow on the floor.*
+
+### A2 · `…v2-rabat-ouvert-tiroir-mi-sorti-…-hd` : rabat ouvert, tiroir à mi-course
+- Verrouillé :
+  - caméra en 3/4 depuis la droite ;
+  - étui avec le rabat relevé, le tiroir à moitié sorti à droite ;
+  - papier de soie visible dans le tiroir ;
+  - ruban crème passant par-dessus le chant de la paroi droite, boucle pendante à l'extérieur.
+- Change only : *Make the cream ribbon a real soft satin ribbon (subtle sheen along its length, natural slight curve) and the tissue paper real thin crinkled tissue. Matte paperboard texture on the box.*
+
+### A3 · `…v3-tiroir-sorti-contenu-…-hd` : tiroir sorti, soie relevée, contenu visible
+- Verrouillé :
+  - vue plongeante ;
+  - étui ouvert à gauche, tiroir à droite ;
+  - bouteille couchée, col vers le haut de l'image, étiquette verte « SECRET BEAUTANIC » ;
+  - dessous céramique vert et 4 coasters liège debout ;
+  - livret A6 ;
+  - brin de bleuet à 3 têtes bleues fixé par 2 passants blancs ;
+  - soie relevée contre la paroi du fond ;
+  - ruban côté droit.
+- Change only : *Realistic materials: glass bottle with natural reflections, cork coasters with real cork grain, glossy ceramic, crinkled translucent tissue paper folded back against the far wall, soft satin ribbon. The flower stays a fabric artificial cornflower.*
+
+### A4 · `…v4-detail-vernis-selectif-hd` : détail vernis sélectif
+- Verrouillé :
+  - gros plan du dessus ;
+  - médaillon festonné et monogramme « sb » centrés, même taille ;
+  - lumière rasante.
+- Change only : *Show the selective gloss varnish on the monogram and scalloped frame as a subtle raised glossy layer catching the light, on matte green paperboard with fine paper grain.*
+- Attention : le monogramme doit rester strictement identique. Le recoller depuis l'original si besoin.
+
+### A6 · `…v6-gros-plan-encoches-passants-…-hd` : gros plan du calage
+- Verrouillé :
+  - bouteille en haut à gauche ;
+  - livret ;
+  - dessous céramique et coasters dans leurs encoches ;
+  - bleuet et 2 passants ;
+  - paroi avant et ruban à droite.
+- Change only : *Realistic close-up materials: printed green sheet over foam with a fine paper texture, real cork grain on coasters, small realistic contact shadows in the slots, soft satin ribbon.*
+
+### A7 · `…v7-tiroir-sorti-soie-posee-…-hd` : soie posée sur le contenu
+- Verrouillé :
+  - vue plongeante ;
+  - étui fermé à gauche, tiroir ouvert à droite ;
+  - soie couvrant tout le contenu, avec les reliefs du contenu dessous ;
+  - ruban côté droit.
+- Change only : *Turn the tissue paper into real thin translucent tissue: fine crinkles and small sharp creases, slightly lifted irregular edges, the shapes underneath softly visible. Keep the repeated green "sb" pattern exactly the same size.*
+- C'est l'image la plus sensible : refuser tout résultat où la soie devient du tissu épais ou une housse.
+
+### A8 · `…v8-gros-plan-fleur-…-hd` : gros plan du bleuet
+- Verrouillé :
+  - 3 têtes bleues, dont une grande en haut ;
+  - tiges et feuilles fines ;
+  - 2 passants blancs ;
+  - coasters et céramique en haut à gauche ;
+  - languette de ruban collée (floue) au premier plan à droite.
+- Change only : *Make the cornflower look like a high-quality fabric artificial flower: soft fabric petals with fringed tips, dark centre, scaly grey-green bud base, thin green stems. Keep exactly three flower heads.*
