@@ -2,6 +2,7 @@
 Usage : python 02_scene.py <dossier_textures> <dossier_sortie> <vue> <plateau> <calage> [samples]
   vue     : 1 fermé 3/4 · 2 rabat ouvert, tiroir mi-sorti · 3 tiroir sorti, soie relevée · 4 détail vernis sélectif
             · 5 dessus orthographique du tiroir (contrôle des jeux, sans soie) · 6 gros plan encoches + passants
+            · 7 tiroir sorti, soie posée sur le contenu
   plateau : sauge | 567
   calage  : carton (P1, calage découpe 50 mm) | eva (P2, mousse EVA 50 mm, même découpe)
 Cotes : packly/README.md + BRIEF-3D.md. Tout est en mm dans le code, converti en m (S).
@@ -284,7 +285,7 @@ bout(+1, ouvert); bout(-1, False)
 PX_, PY_, PZ_, E = 343.0, 343.0, 144.0, 1.7
 plateau = bpy.data.objects.new("Plateau (repère)", None); COL_PLAT.objects.link(plateau)
 x_ferme = -LX / 2 + T + 0.6 + PX_ / 2           # poussé contre le bout -X, jeu tirette côté +X
-plateau.location = V({1: x_ferme, 2: x_ferme + 175, 3: LX / 2 + 70 + PX_ / 2, 5: LX / 2 + 70 + PX_ / 2, 6: LX / 2 + 70 + PX_ / 2, 4: x_ferme}[VUE], 0, T + 0.4)
+plateau.location = V({1: x_ferme, 2: x_ferme + 175, 3: LX / 2 + 70 + PX_ / 2, 7: LX / 2 + 70 + PX_ / 2, 5: LX / 2 + 70 + PX_ / 2, 6: LX / 2 + 70 + PX_ / 2, 4: x_ferme}[VUE], 0, T + 0.4)
 boite("Plateau – fond", (PX_, PY_, E), (0, 0, E / 2), COL_PLAT, {"def": M["plateau"]}, parent=plateau)
 hp = PZ_ - E
 for nom, loc, rot in (("avant", (0, -PY_ / 2 + E / 2), 0), ("arrière", (0, PY_ / 2 - E / 2), math.pi),
@@ -323,15 +324,17 @@ ruban([(xi, Z_F - 26), (xi, Z_F - 1.6), (xi + 0.4, Z_F - 0.5), (xw + 0.6, Z_F - 
       [(xw + 0.6, Z_F + 0.45), (xi - 0.4, Z_F + 0.45), (xi - 0.55, Z_F - 1.6), (xi - 0.55, Z_F - 24)], ep=0.3)
 
 # rehausse 335 × 335 × 36 int. (≈ 338 × 338 × 38 ext.)
-ZR = E + 37.7; ZC = E + 89.4
-RH = 338.0
+# calage du haut ramené à mi-bouteille au maximum : dessus à 48 mm au-dessus du fond (axe bouteille ≈ 48,9)
+ZR = E + 37.7; ZC = ZR + 48.0
+KIT = os.environ.get("SB_KIT")  # mode kit : calage + contenu seuls, pour les coffrets premium
+RH = float(os.environ.get("SB_KIT_COTE", "338"))  # côté extérieur du fond (rehausse)
 for nom, loc, rot, lg in (("a", (0, -RH / 2 + E / 2), 0, RH), ("b", (0, RH / 2 - E / 2), 0, RH),
                           ("c", (-RH / 2 + E / 2, 0), math.pi / 2, RH - 2 * E), ("d", (RH / 2 - E / 2, 0), math.pi / 2, RH - 2 * E)):
     boite("Rehausse – paroi " + nom, (lg, E, ZR - E - E), (*loc, E + (ZR - 2 * E) / 2), COL_CAL,
           {"def": M["sbs"]}, rot=(0, 0, rot), parent=plateau)
 
 # découpe du calage (decoupe_calage.py : dessus 335, 3 trous, ponts 7,7)
-COTE = 335.0
+COTE = RH - 3.0
 
 
 def rrect(cx, cy, w, h, r):
@@ -351,10 +354,16 @@ BT_OBJS = list(bpy.data.collections[C_BT].all_objects)
 SRC_BASE = Vector((-0.150, -0.109, 0.0662))  # pied de bouteille, axe +X, étiquette vers +Z (scène source)
 st_ = {}
 for o in BT_OBJS:
+    R3 = o.matrix_basis.to_3x3()
     for v in o.data.vertices:
         w_ = o.matrix_basis @ v.co - SRC_BASE  # objets source sans parent ; matrix_world pas encore évaluée
-        t = round(w_.x / S, 1); rr = math.hypot(w_.y, w_.z) / S
-        st_[t] = max(st_.get(t, 0), rr)
+        n_ = R3 @ v.normal; rr = math.hypot(w_.y, w_.z)
+        if rr < 1e-6 or (n_.y * w_.y + n_.z * w_.z) / rr < 0.3:  # surface extérieure seulement (normale vers l'extérieur)
+            continue
+        t = round(w_.x / S, 1)
+        st_[t] = max(st_.get(t, 0), rr / S)
+_st = sorted(st_.items())  # on écarte les points dominés (piqûre du fond, faces internes)
+st_ = dict((t, r_) for t, r_ in _st if r_ >= 0.7 * max(r2 for t2, r2 in _st if abs(t2 - t) <= 25))
 STA = sorted(st_.items())  # stations (position axiale mm, rayon max mm)
 R_BT = max(r_ for _, r_ in STA)
 L_BT = STA[-1][0] - STA[0][0]
@@ -376,7 +385,30 @@ X_BT = -109.7
 cote_g = [(X_BT - r_bt(t) - 1, Y_PIED + t) for t in [STA[0][0] + k * 2.0 for k in range(int(L_BT / 2) + 1)] + [STA[-1][0]]]
 cote_g = [(cote_g[0][0], Y_PIED + STA[0][0] - 1)] + cote_g + [(cote_g[-1][0], Y_PIED + STA[-1][0] + 1)]
 env = Polygon(cote_g + [(2 * X_BT - x, y) for x, y in reversed(cote_g)]).buffer(0)
-trou_bt = env.buffer(0.6, join_style=2).simplify(1.0)
+# découpe simple : profil réduit à quelques pans droits qui enveloppent toujours la bouteille (+1 mm)
+prof_ = [(t, r_bt(t)) for t in [STA[0][0] + k * 1.0 for k in range(int(L_BT) + 1)]]
+
+
+def pans(pts, tol=3.0):
+    """Douglas-Peucker sur le profil, puis chaque pan est décalé vers l'extérieur pour couvrir le profil."""
+    from shapely.geometry import LineString
+    sim = list(LineString(pts).simplify(tol).coords)
+    out = []
+    for (t0, r0), (t1, r1) in zip(sim, sim[1:]):
+        d = max(r - (r0 + (r1 - r0) * (t - t0) / (t1 - t0)) for t, r in pts if t0 <= t <= t1)
+        out.append(((t0, r0 + max(d, 0)), (t1, r1 + max(d, 0))))
+    res = [out[0][0]]
+    for (a0, a1), (b0, b1) in zip(out, out[1:]):  # sommet commun : le plus large des deux pans
+        res.append((a1[0], max(a1[1], b0[1])))
+    res.append(out[-1][1])
+    return res
+
+
+PANS = pans(prof_)
+cote_g = [(X_BT - (r + 1), Y_PIED + t) for t, r in PANS]
+cote_g = [(cote_g[0][0], Y_PIED + STA[0][0] - 1)] + cote_g[1:-1] + [(cote_g[-1][0], Y_PIED + STA[-1][0] + 1)]
+trou_bt = Polygon(cote_g + [(2 * X_BT - x, y) for x, y in reversed(cote_g)]).buffer(0)
+print("DÉCOUPE BOUTEILLE", len(trou_bt.exterior.coords) - 1, "sommets", [(round(t), round(r_, 1)) for t, r_ in PANS])
 trou_ds = unary_union([Point(-0.9, 0).buffer(51.0, quad_segs=24)] +
                       [rrect(-0.9, s * 51.0, 30.0, 30.0, 14.99) for s in (1, -1)])
 # réserve fleur rectangulaire autour de la carte 83,5 × 242 (pétales débordants)
@@ -403,7 +435,7 @@ else:  # P2 : encoches traversantes dans la mousse, disques posés sur le fond
     Z_DISQ = ZR
 trous = trous + fentes_lv if CALAGE == "carton" else trous
 dessus = sbox(-COTE / 2, -COTE / 2, COTE / 2, COTE / 2).difference(unary_union(trous))
-H_CAL = ZC - ZR  # ≈ 51,7
+H_CAL = ZC - ZR  # 48
 
 
 def plaque_trouee(name, poly, ep, z_centre, mats_top, mat_flanc, mat_bas):
@@ -455,10 +487,10 @@ if CALAGE == "carton":
         boite("Calage – paroi " + nom, (lg, E, H_CAL), (*loc, ZR + H_CAL / 2), COL_CAL,
               {"+Z": M["tranche_rehausse"], "def": M["creme"]}, rot=(0, 0, rot), parent=plateau)
 else:
-    plaque_trouee("Calage – mousse EVA 50 mm découpée", sbox(-338 / 2, -338 / 2, 338 / 2, 338 / 2).difference(
+    plaque_trouee("Calage – mousse EVA 50 mm découpée", sbox(-RH / 2, -RH / 2, RH / 2, RH / 2).difference(
         unary_union(trous)), H_CAL, ZR + H_CAL / 2, M["eva"], M["eva"], M["eva"])
     # feuille imprimée verte posée sur la mousse : mêmes découpes + fentes livret
-    plaque_trouee("Calage – feuille imprimée verte 0,5 mm", sbox(-338 / 2, -338 / 2, 338 / 2, 338 / 2).difference(
+    plaque_trouee("Calage – feuille imprimée verte 0,5 mm", sbox(-RH / 2, -RH / 2, RH / 2, RH / 2).difference(
         unary_union(trous + fentes_lv)), 0.5, ZC + 0.25, M["feuille"], M["sbs"], M["sbs"])
     ZC += 0.5  # dessus utile = dessus de la feuille
 if True:  # languettes entre fente et coin : le coin du livret passe dessous
@@ -537,10 +569,10 @@ def hauteur_contenu(x, y):
             h = Z_DISQ + 50 + math.sqrt(max(0, 2500 - (x + 0.9) ** 2)) + 0.5
         elif abs(x + 0.9) < 40 and Y_ENC[0] - 4 < y < Y_ENC[-1] + 4:  # coasters debout
             h = Z_DISQ + 40 + math.sqrt(max(0, 1600 - (x + 0.9) ** 2)) + 0.5
-        elif abs(x - X_FL) < 46 and 15 < y < 70:  # corolle posée sur le calage
-            h = ZC + 34
-        elif abs(x - X_FL) < 30 and -125 < y < 125:  # tige, feuilles, passants
-            h = ZC + 8
+        elif ((x - X_FL) / 48) ** 2 + ((y - 42) / 40) ** 2 < 1:  # corolle posée sur le calage (dôme)
+            h = ZC + 4 + 32 * math.sqrt(1 - ((x - X_FL) / 48) ** 2 - ((y - 42) / 40) ** 2)
+        elif abs(x - X_FL) < 22 and -125 < y < 20:  # tige, feuilles, passants
+            h = ZC + 6
     return h
 
 
@@ -587,7 +619,7 @@ def soie_relevee():
     return pts
 
 
-if VUE < 5:  # vues 5-6 : contrôle des jeux et gros plan, sans soie
+if VUE < 5 or VUE == 7:  # vues 5-6 : contrôle des jeux et gros plan, sans soie
     pts = soie_relevee() if VUE == 3 else soie_posee()
     bm = bmesh.new(); vv = {}; uvs = bm.loops.layers.uv.new()
     for k, (x, y, z) in pts.items():
@@ -602,6 +634,23 @@ if VUE < 5:  # vues 5-6 : contrôle des jeux et gros plan, sans soie
     me.materials.append(soie_m)
     soie = bpy.data.objects.new("Papier de soie imprimé 330 × 330", me); COL_CONT.objects.link(soie); soie.parent = plateau
     so = soie.modifiers.new("ép", "SOLIDIFY"); so.thickness = 0.08 * S
+
+if KIT:  # mode kit (lancer avec vue 5 : sans soie) : on garde calage + contenu, repère = dessous du fond
+    for c_ in (COL_ETUI, COL_PLAT):
+        for o in list(c_.objects):
+            if o is not plateau:
+                bpy.data.objects.remove(o)
+    kit = bpy.data.collections.new(f"Kit calage simplifié · {'carton' if CALAGE == 'carton' else 'EVA'} · fond {RH:.0f}")
+    sc.collection.children.link(kit)
+    for c_ in (COL_CAL, COL_CONT):
+        sc.collection.children.unlink(c_); kit.children.link(c_)
+    link(plateau, kit); plateau.location = (0, 0, 0)
+    for c_ in (COL_ETUI, COL_PLAT, COL_STUDIO):
+        bpy.data.collections.remove(c_)
+    bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(filepath=KIT, compress=True)
+    print("KIT", KIT, kit.name)
+    raise SystemExit(0)
 
 # ───────────────────────── studio + caméras ─────────────────────────
 bpy.ops.mesh.primitive_plane_add(size=8); sol = bpy.context.active_object; sol.name = "Studio – sol"; link(sol, COL_STUDIO)
@@ -644,7 +693,7 @@ else:
         viser((0.52, -0.80, 0.56), (0.0, 0.0, 0.055), 50)
     elif VUE == 2:
         viser((0.70, -0.92, 0.70), (0.10, 0.0, 0.05), 46)
-    elif VUE == 3:
+    elif VUE in (3, 7):
         viser((0.36, -0.66, 1.12), (0.23, 0.03, 0.04), 42)
     elif VUE == 6:  # gros plan encoches coasters + passants de la carte fleur
         o_ = plateau.location
@@ -662,7 +711,7 @@ sc.cycles.use_denoising = True; sc.cycles.max_bounces = 10; sc.cycles.transmissi
 sc.render.resolution_x, sc.render.resolution_y = (1000, 1000) if VUE == 5 else (1280, 720)
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 sc.render.image_settings.file_format = "PNG"
-nom = {1: "v1-ferme-3-4", 2: "v2-rabat-ouvert-tiroir-mi-sorti", 3: "v3-tiroir-sorti-contenu", 4: "v4-detail-vernis-selectif", 5: "v5-dessus-controle-jeux", 6: "v6-gros-plan-encoches-passants"}[VUE]
+nom = {1: "v1-ferme-3-4", 2: "v2-rabat-ouvert-tiroir-mi-sorti", 3: "v3-tiroir-sorti-contenu", 4: "v4-detail-vernis-selectif", 5: "v5-dessus-controle-jeux", 6: "v6-gros-plan-encoches-passants", 7: "v7-tiroir-sorti-soie-posee"}[VUE]
 suffixe = "" if VUE in (1, 4) else f"-plateau-{PLATEAU}" + ("" if VUE == 2 else f"-{'P1-calage-carton' if CALAGE == 'carton' else 'P2-calage-EVA'}")
 fichier = OUT / f"secret-beautanic-coffret-v5-abordable-{nom}{suffixe}-lowres-15-12-2026"
 sc.render.filepath = str(fichier) + ".png"

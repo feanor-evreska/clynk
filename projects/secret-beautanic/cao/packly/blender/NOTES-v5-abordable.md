@@ -4,6 +4,29 @@
 Blender 5.0 (bpy), Cycles CPU, 1280 × 720 (vue 5 : 1000 × 1000), 48 échantillons + débruitage. Scripts : `01_textures.py` (textures) et `02_scene.py` (scène et rendu, paramétrée).
 Base : rendus v4/v05 « The Drawer », note de reprise `design/REPRISE-SECRET-BEAUTANIC.md` et brief `design/BRIEF-CLAUDE-V5-DETAILS.md`.
 
+## Révision 3 (15 déc.) · calages simplifiés, abordable + premium
+- **Calage carton : à mi-bouteille au maximum.** Le dessus est à 48 mm au-dessus du fond, l'axe de la bouteille à environ 48,9 mm. Le dessus suit donc la plus grande largeur de la bouteille.
+- **Découpes simples :**
+  - bouteille en 4 pans droits par côté (pied, corps, épaule, col), qui enveloppent le profil (+1 mm) : 10 sommets ;
+  - disques en encoches rectangulaires ;
+  - livret en 2 fentes en arc ;
+  - fleur posée, sans réserve.
+- **EVA :** une seule couche découpée à cœur, posée sur un fond, qui règle les hauteurs (carton crème en abordable). En option, ce fond peut aussi être une plaque de mousse pleine.
+- **Vue 7 (nouvelle) :** tiroir sorti, soie posée sur le contenu, en P1 et en P2. La soie est translucide : on devine la bouteille en dessous.
+- **Premium A/B/C (scène de référence `Coffrets-ABC-ouverts-et-fermes.blend`) :** les anciens calages sont masqués et remplacés par les mêmes calages simplifiés, aux cotes intérieures relevées dans la scène :
+  - A tiroir : 340 × 337 int., calage carton, fond 335 ;
+  - B base : 344 × 344 int., calage EVA mono-couche sur fond, fond 342 ;
+  - C : 344 × 344 int., **calage carton à la place du carton moulé (trop cher)**, fond 342.
+
+  La bouteille est devant, comme sur les calages d'origine. Script : `03_premium.py`. Les kits sont générés par `02_scene.py` en mode `SB_KIT`.
+- **Hauteurs premium :**
+  - le haut de la bouteille est à ≈ 138 mm du dessous ;
+  - A : 143 ext. ;
+  - C : 147 int. ;
+  - B : la base ne fait que 110, mais le couvercle de 40 mm absorbe le dépassement.
+
+  À vérifier : en B, la céramique debout (≈ 140) monte dans le couvercle.
+
 ## Révision 2 (15 déc., retours de Clément + brief `BRIEF-CLAUDE-V5-DETAILS.md`)
 | | P1 · tout carton | P2 · calage EVA |
 |---|---|---|
