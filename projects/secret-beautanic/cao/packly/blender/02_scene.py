@@ -369,19 +369,19 @@ def ruban(points_xz, larg=25.0, ep=0.3, nom="Tirette ruban crème 25 mm", x_libr
     return ob
 
 
-# tirette : ruban 25 mm passé en double dans une fente 27 × 2 de la paroi avant (Z_F), les 2 extrémités
-# collées à plat sur la face intérieure (≈ 25 mm), la boucle dépasse à l'extérieur
-xw = PX_ / 2; xi = xw - E - 0.2; Z_F = 118.0
-for nom_, x_ in (("ext", xw + 0.02), ("int", xw - E - 0.02)):
-    boite(f"Plateau – fente tirette {nom_}", (0.1, 27.0, 2.0), (x_, 0, Z_F), COL_PLAT, {"def": M["fente"]}, parent=plateau)
-if VUE == 1 or VUE == 4:  # tiroir fermé : boucle rabattue à plat contre la paroi
-    boucle = [(xw + 0.6, Z_F - 3), (xw + 0.8, Z_F - 25), (xw + 1.1, Z_F - 48), (xw + 1.9, Z_F - 53), (xw + 1.6, Z_F - 46),
-              (xw + 1.3, Z_F - 24), (xw + 0.9, Z_F - 3)]
+# tirette (croquis Clément, rév. 5) : pas de fente. Ruban 25 mm collé à plat sur la face intérieure de la paroi +X,
+# il passe par-dessus le chant supérieur et retombe en boucle à l'extérieur ; retour par-dessus le chant et collé
+# à l'intérieur (2 épaisseurs de 0,3 mm sur le chant). Tiroir fermé : boucle rabattue à plat contre la paroi.
+xw = PX_ / 2; xin = xw - E; Zt = PZ_
+dedans_a = [(xin - 0.2, Zt - 30), (xin - 0.2, Zt - 1.5), (xin + 0.2, Zt + 0.22), (xw - 0.3, Zt + 0.22), (xw + 0.2, Zt - 1.0)]
+dedans_b = [(xw + 0.65, Zt - 1.0), (xw + 0.2, Zt + 0.6), (xin + 0.2, Zt + 0.6), (xin - 0.55, Zt - 1.5), (xin - 0.55, Zt - 27)]
+if VUE == 1 or VUE == 4:
+    boucle = [(xw + 0.2, Zt - 12), (xw + 0.3, Zt - 32), (xw + 0.6, Zt - 50), (xw + 1.3, Zt - 55), (xw + 1.0, Zt - 49),
+              (xw + 0.8, Zt - 28), (xw + 0.65, Zt - 6)]
 else:
-    boucle = [(xw + 3, Z_F - 1.5), (xw + 14, Z_F - 6), (xw + 30, Z_F - 20), (xw + 34, Z_F - 36), (xw + 24, Z_F - 47),
-              (xw + 10, Z_F - 44), (xw + 3, Z_F - 30), (xw + 1.5, Z_F - 10), (xw + 2.5, Z_F + 0.4)]
-ruban([(xi, Z_F - 26), (xi, Z_F - 1.6), (xi + 0.4, Z_F - 0.5), (xw + 0.6, Z_F - 0.5)] + boucle +
-      [(xw + 0.6, Z_F + 0.45), (xi - 0.4, Z_F + 0.45), (xi - 0.55, Z_F - 1.6), (xi - 0.55, Z_F - 24)], ep=0.3, x_libre=xw + 0.7)
+    boucle = [(xw + 0.3, Zt - 12), (xw + 1.8, Zt - 26), (xw + 5.5, Zt - 40), (xw + 12, Zt - 52), (xw + 20, Zt - 57),
+              (xw + 26, Zt - 50), (xw + 25, Zt - 36), (xw + 17, Zt - 20), (xw + 7, Zt - 9), (xw + 1.8, Zt - 3.2)]
+ruban(dedans_a + boucle + dedans_b, ep=0.3, x_libre=xw + 0.7)
 
 # rehausse 335 × 335 × 36 int. (≈ 338 × 338 × 38 ext.)
 # calage du haut ramené à mi-bouteille au maximum : dessus à 48 mm au-dessus du fond (axe bouteille ≈ 48,9)
