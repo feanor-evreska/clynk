@@ -1,33 +1,49 @@
 # Secret Beautanic · Coffret presse · v5 « abordable » · rendus 3D basse déf
 
 15 déc. 2026 · Stade : **exploration / présentation client**. Ces rendus ne valident pas la fabrication.
-Blender 5.0 (bpy), Cycles CPU, 1280 × 720, 48 échantillons + débruitage. Scripts : `01_textures.py` (textures) et `02_scene.py` (scène et rendu, paramétrée).
-Base : rendus v4/v05 « The Drawer » (`design/3D/rendus-harmonises-v05/option-A-*`) et note de reprise `design/REPRISE-SECRET-BEAUTANIC.md`.
+Blender 5.0 (bpy), Cycles CPU, 1280 × 720 (vue 5 : 1000 × 1000), 48 échantillons + débruitage. Scripts : `01_textures.py` (textures) et `02_scene.py` (scène et rendu, paramétrée).
+Base : rendus v4/v05 « The Drawer », note de reprise `design/REPRISE-SECRET-BEAUTANIC.md` et brief `design/BRIEF-CLAUDE-V5-DETAILS.md`.
 
-## Deux propositions simplifiées (base commune)
+## Révision 2 (15 déc., retours de Clément + brief `BRIEF-CLAUDE-V5-DETAILS.md`)
 | | P1 · tout carton | P2 · calage EVA |
 |---|---|---|
-| Étui | SBS 400 (0,485), rabats rentrants aux 2 bouts, pattes opposées inversées, CMJN + vernis mat, vernis sélectif en relief | idem |
-| Plateau | cannelure E ~1,7, 343 × 343 × 144 ext., tranche cannelée visible | idem |
-| Rehausse | cannelure E, 338 × 338 × 38 ext. | idem |
-| Calage supérieur | carton cannelure E 50 mm, dessus crème imprimé, découpe `decoupe_calage_335` | **mousse EVA 50 mm**, même implantation des 3 trous |
-| Coasters liège Ø 80 | **debout** au pied de la bouteille, dans le trou bouteille allongé (tenus par la découpe + le fond de bouteille) | **à plat** sous le dessous de bouteille, réserve Ø 82 × 12 dans l'EVA |
+| Étui, plateau | SBS 400 · cannelure E, tranche cannelée visible | idem |
+| Fond (dessus de rehausse) | **carton imprimé crème** | idem |
+| Calage du haut | cannelure E 50 mm, dessus crème | **EVA 50 mm, une couche**, noire (teinte standard) avec **impression verte sur le dessus** |
+| Bouteille | découpe en **pans droits** sur le contour réel, 1 mm de jeu | même découpe, à la forme |
+| Dessous céramique Ø 100 + 4 coasters liège Ø 80 | **debout**, perpendiculaires au calage. Encoche pleine largeur dans le calage du haut + **encoche plus courte dans le fond** : le disque descend de 15 mm et repose sur les extrémités de l'encoche basse | **à plat** dans la mousse, encoche doigts (logement Ø 102 + réserve coasters Ø 82 × 12) |
+| Fleur ivoire et or | **posée sur le dessus du calage, sans trou**, fixée par ses 2 passants (plus de carte amovible) | réserve rectangulaire 94 × 250, fixée sur le fond par ses 2 passants |
+| Livret A6 | à plat sur le calage, **pincé par 2 fentes en arc** (R 22 aux 2 coins avant) | posé sur la mousse |
+
+Cotes des encoches P1 (hyp.) :
+- dessous céramique : haut 102 × 13,5, bas 72,4 × 13,5 ;
+- coasters : haut 82 × 3,8, bas 63,4 × 3,8, au pas de 10.
+
+Ponts entre les encoches coasters : 6,2 mm.
+
+Bouteille (modèle d'après plan), fleur (2 passants), soie motif B et livret repris de la scène de référence `Coffrets-ABC-ouverts-et-fermes.blend`.
 
 ## Vues rendues
-1. Fermé 3/4 (dessus monogramme + face logotype), commun P1/P2.
-2. Rabat ouvert, tiroir mi-sorti par la tirette, soie posée : plateau sauge et 567 (calage caché par la soie, P1 montré).
-3. Tiroir sorti, soie relevée, contenu visible : P1 et P2 × plateau sauge et 567.
-4. Détail du vernis sélectif sur le monogramme, lumière rasante (commun).
+1. Fermé 3/4 (commun, inchangé).
+2. Rabat ouvert, tiroir mi-sorti, soie posée : plateau sauge et 567 (P1).
+3. Tiroir sorti, soie relevée : P1 et P2 × plateau sauge et 567.
+4. Détail du vernis sélectif (commun, inchangé).
+5. Dessus du tiroir sans soie, contrôle des jeux : P1 et P2.
+6. Gros plan sur les encoches, la fleur et le livret : P1 sauge, P2 567.
 
-## Hypothèses (à confirmer)
-- **Coasters P1 :** 4 coasters × 3 mm, soit une pile de 12 mm (même hypothèse que le 9 déc.). Le trou bouteille passe de **312 à 316 mm**. **Le DXF n'est pas encore mis à jour.** La pile tient entre la paroi du trou et le fond de la bouteille. Sans jeu en longueur, il faut vérifier la tolérance de hauteur de la bouteille (300 ± 1,8) et ajouter un film de protection entre le verre et le liège.
-- **EVA P2 :** couleur vert foncé proche du 567 (le noir standard est moins cher). Densité et dureté à définir. Découpe à cœur en 50 mm, réserve coasters en 2 couches ou par fraisage, à demander au fournisseur.
-- Couleur sauge = #64A391 (prise sur le rendu v05) ; vert clair client #319A82 à confirmer.
-- Logotype extrait du patron AO (basse définition). Pour la haute déf, il faut le vectoriel client. Le médaillon vient du masque `detail-logo-HD-09-12-2026`.
-- Coquelicot en papier crépon ivoire, cœur 567, tige sauge : forme et taille indicatives (~250 × 100).
-- Dessous de bouteille Ø 100 × 12 en céramique 567 émaillée (le choix de la matière reste ouvert).
-- Bouteille : profil approché d'après le plan client (Ø 96,5 × 300). Étiquette factice.
-- Papier de soie : motif répété du monogramme, translucidité approchée.
+## Hypothèses et points à confirmer
+- **Encoches P1 :**
+  - le poids du dessous céramique repose sur 2 bords de carton de 1,7 mm dans le fond, à tester sur prototype ;
+  - les ponts de 6,2 mm entre les coasters sont fragiles en cannelure E. Alternative : 2 encoches de 2 coasters.
+- **Fleur P1 sur le calage :** elle dépasse d'environ 36 mm au-dessus du calage. La soie la recouvre. Il faut vérifier la hauteur libre sous le couvercle : 142 int. moins le dessus du calage ≈ 51 mm, c'est OK sur le papier.
+- **EVA :** couleur à vérifier chez le fournisseur (noir en standard). L'impression verte sur le dessus est à confirmer : procédé, tenue, rendu sur la tranche (qui reste noire).
+- **DXF :** pas encore mis à jour. On le fera après validation (calage haut, fond avec encoches basses, fentes livret).
+- L'étiquette de la bouteille est l'habillage de présentation de la scène de référence, pas l'étiquette finale.
+- Couleur sauge #64A391 (prise sur le rendu v05) ; vert clair client #319A82 à confirmer.
 
-## Fichiers
-`design/3D/v5-abordable-15-12-2026/` : 8 PNG basse déf, les .blend des vues 3 (rendu à l'ouverture), les scripts et cette note.
+## Lancer un rendu
+```
+SB_SOURCE_BLEND=<…/Coffrets-ABC-Calages-2026-12-10/Coffrets-ABC-ouverts-et-fermes.blend> \
+  python 02_scene.py <textures> <sortie> <vue 1-6> <sauge|567> <carton|eva> [samples]
+```
+Le dossier textures doit contenir `livret-p1.png` (extrait de la scène de référence). Sinon le script reprend `leaflet.png`.

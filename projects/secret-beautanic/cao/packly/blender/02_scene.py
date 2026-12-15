@@ -1,12 +1,15 @@
 """Secret Beautanic · Launch Kit · coffret v5 « abordable » · scène Blender (bpy 5.x, unités m).
 Usage : python 02_scene.py <dossier_textures> <dossier_sortie> <vue> <plateau> <calage> [samples]
   vue     : 1 fermé 3/4 · 2 rabat ouvert, tiroir mi-sorti · 3 tiroir sorti, soie relevée · 4 détail vernis sélectif
+            · 5 dessus orthographique du tiroir (contrôle des jeux, sans soie) · 6 gros plan encoches + passants
   plateau : sauge | 567
   calage  : carton (P1, calage découpe 50 mm) | eva (P2, mousse EVA 50 mm, même découpe)
 Cotes : packly/README.md + BRIEF-3D.md. Tout est en mm dans le code, converti en m (S).
 Stade : exploration / présentation client, basse déf. Pas un fichier de prod.
+Contenu (fleur ivoire et or + carte à 2 passants, bouteille d'après plan, soie motif B) repris de la scène de référence :
+  SB_SOURCE_BLEND=<…/Coffrets-ABC-ouverts-et-fermes.blend>  (1 unité = 1 m)
 """
-import sys, math, random
+import sys, os, math, random
 from pathlib import Path
 import bpy, bmesh
 from mathutils import Vector, Matrix, Euler
@@ -159,7 +162,8 @@ M = {
     "plateau": mat_simple("Mat – Plateau imprimé " + PLATEAU, SAUGE if PLATEAU == "sauge" else C567, 0.7),
     "creme": mat_simple("Mat – Calage crème imprimé", CREME, 0.75),
     "kraft": mat_simple("Mat – Kraft (dos cannelure)", KRAFT, 0.9),
-    "eva": mat_simple("Mat – Mousse EVA vert foncé (hyp.)", "#0E3A2F", 0.55),
+    "eva": mat_simple("Mat – Mousse EVA noire (teinte standard)", "#141615", 0.6),
+    "eva_vert": mat_simple("Mat – Impression verte sur dessus EVA (hyp.)", "#0E3A2F", 0.72),
     "ruban": mat_simple("Mat – Ruban satin crème 25", CREME, 0.32, coat=0.2),
 }
 M["tranche_plateau"] = mat_tranche("Mat – Tranche cannelure plateau", "Y", 1.7,
@@ -279,7 +283,7 @@ bout(+1, ouvert); bout(-1, False)
 PX_, PY_, PZ_, E = 343.0, 343.0, 144.0, 1.7
 plateau = bpy.data.objects.new("Plateau (repère)", None); COL_PLAT.objects.link(plateau)
 x_ferme = -LX / 2 + T + 0.6 + PX_ / 2           # poussé contre le bout -X, jeu tirette côté +X
-plateau.location = V({1: x_ferme, 2: x_ferme + 175, 3: LX / 2 + 70 + PX_ / 2, 4: x_ferme}[VUE], 0, T + 0.4)
+plateau.location = V({1: x_ferme, 2: x_ferme + 175, 3: LX / 2 + 70 + PX_ / 2, 5: LX / 2 + 70 + PX_ / 2, 6: LX / 2 + 70 + PX_ / 2, 4: x_ferme}[VUE], 0, T + 0.4)
 boite("Plateau – fond", (PX_, PY_, E), (0, 0, E / 2), COL_PLAT, {"def": M["plateau"]}, parent=plateau)
 hp = PZ_ - E
 for nom, loc, rot in (("avant", (0, -PY_ / 2 + E / 2), 0), ("arrière", (0, PY_ / 2 - E / 2), math.pi),
@@ -312,7 +316,6 @@ else:
 # rehausse 335 × 335 × 36 int. (≈ 338 × 338 × 38 ext.)
 ZR = E + 37.7; ZC = E + 89.4
 RH = 338.0
-boite("Rehausse – dessus", (RH, RH, E), (0, 0, ZR - E / 2), COL_CAL, {"+Z": M["kraft"], "def": M["kraft"]}, parent=plateau)
 for nom, loc, rot, lg in (("a", (0, -RH / 2 + E / 2), 0, RH), ("b", (0, RH / 2 - E / 2), 0, RH),
                           ("c", (-RH / 2 + E / 2, 0), math.pi / 2, RH - 2 * E), ("d", (RH / 2 - E / 2, 0), math.pi / 2, RH - 2 * E)):
     boite("Rehausse – paroi " + nom, (lg, E, ZR - E - E), (*loc, E + (ZR - 2 * E) / 2), COL_CAL,
@@ -326,32 +329,109 @@ def rrect(cx, cy, w, h, r):
     return sbox(cx - w / 2 + r, cy - h / 2 + r, cx + w / 2 - r, cy + h / 2 - r).buffer(r, quad_segs=6)
 
 
-# P1 carton : trou bouteille allongé 312 → 316 pour loger les coasters debout au pied de la bouteille (DXF à mettre à jour)
-L_TROU_BT = 316.0 if CALAGE == "carton" else 312.0
-trou_bt = rrect(-109.7, 0, 100.2, L_TROU_BT, 5)
+# ── contenu repris de la scène de référence (fleur + bouteille + matière soie) ──
+SRC = os.environ.get("SB_SOURCE_BLEND")
+assert SRC and Path(SRC).exists(), "SB_SOURCE_BLEND : chemin de la scène de référence"
+C_FLEUR, C_BT = "Fleur ivoire et or · carte à deux passants", "Bouteille Ø96.5×300"
+with bpy.data.libraries.load(SRC, link=False) as (src, dst):
+    dst.collections = [n for n in src.collections if n in (C_FLEUR, C_BT)]
+    dst.materials = [n for n in src.materials if n == "Soie option B"]
+for c_ in (C_FLEUR, C_BT):
+    COL_CONT.children.link(bpy.data.collections[c_])
+BT_OBJS = list(bpy.data.collections[C_BT].all_objects)
+SRC_BASE = Vector((-0.150, -0.109, 0.0662))  # pied de bouteille, axe +X, étiquette vers +Z (scène source)
+st_ = {}
+for o in BT_OBJS:
+    for v in o.data.vertices:
+        w_ = o.matrix_basis @ v.co - SRC_BASE  # objets source sans parent ; matrix_world pas encore évaluée
+        t = round(w_.x / S, 1); rr = math.hypot(w_.y, w_.z) / S
+        st_[t] = max(st_.get(t, 0), rr)
+STA = sorted(st_.items())  # stations (position axiale mm, rayon max mm)
+R_BT = max(r_ for _, r_ in STA)
+L_BT = STA[-1][0] - STA[0][0]
+
+
+def r_bt(t):
+    """Rayon extérieur de la bouteille à t mm du pied (interpolé entre stations)."""
+    if t < STA[0][0] or t > STA[-1][0]:
+        return None
+    for (t0, r0), (t1, r1) in zip(STA, STA[1:]):
+        if t0 <= t <= t1:
+            return max(r0, r1) if t1 - t0 < 0.05 else r0 + (r1 - r0) * (t - t0) / (t1 - t0)
+    return STA[-1][1]
+
+
+Y_PIED = -150.0  # bouteille centrée dans le calage, col/capsule vers l'arrière
+X_BT = -109.7
+# trou bouteille en pans droits : enveloppe réelle + 1 mm de jeu, simplifiée
+cote_g = [(X_BT - r_bt(t) - 1, Y_PIED + t) for t in [STA[0][0] + k * 2.0 for k in range(int(L_BT / 2) + 1)] + [STA[-1][0]]]
+cote_g = [(cote_g[0][0], Y_PIED + STA[0][0] - 1)] + cote_g + [(cote_g[-1][0], Y_PIED + STA[-1][0] + 1)]
+env = Polygon(cote_g + [(2 * X_BT - x, y) for x, y in reversed(cote_g)]).buffer(0)
+trou_bt = env.buffer(0.6, join_style=2).simplify(1.0)
 trou_ds = unary_union([Point(-0.9, 0).buffer(51.0, quad_segs=24)] +
                       [rrect(-0.9, s * 51.0, 30.0, 30.0, 14.99) for s in (1, -1)])
-trou_fl = rrect(108.8, 0, 102.0, 252.0, 5)
-dessus = sbox(-COTE / 2, -COTE / 2, COTE / 2, COTE / 2).difference(unary_union([trou_bt, trou_ds, trou_fl]))
+# réserve fleur rectangulaire autour de la carte 83,5 × 242 (pétales débordants)
+X_FL = 108.8
+trou_fl = rrect(X_FL, 0, 94.0, 250.0, 1.0)
+# P1 carton : dessous céramique Ø 100 × 12 et 4 coasters liège Ø 80 × 3 debout, perpendiculaires au calage.
+# Encoche pleine largeur dans le calage du haut + encoche plus courte (corde) dans le dessus de la rehausse :
+# le disque descend de ENF mm dans la rehausse et repose sur les extrémités de l'encoche basse.
+ENF = 15.0
+Y_DS, Y_ENC = 30.0, (60.0, 70.0, 80.0, 90.0)
+corde = lambda R: 2 * math.sqrt(R * R - (R - ENF) ** 2)
+# livret A6 105 × 148 posé à plat sur le calage ; P1 : pincé par 2 fentes en arc de cercle aux coins avant
+LV_X, LV_Y, LV_W, LV_H, R_ARC = 0.0, -85.0, 105.0, 148.0, 22.0
+coins_lv = [(LV_X + sx * LV_W / 2, LV_Y - LV_H / 2) for sx in (-1, 1)]
+rect_lv = sbox(LV_X - LV_W / 2 - 2.5, LV_Y - LV_H / 2 - 2.5, LV_X + LV_W / 2 + 2.5, LV_Y + LV_H / 2 + 2.5)
+fentes_lv = [Point(c).buffer(R_ARC + 0.4, quad_segs=24).difference(Point(c).buffer(R_ARC - 0.4, quad_segs=24)).intersection(rect_lv)
+             for c in coins_lv]
+if CALAGE == "carton":
+    trous = fentes_lv + [trou_bt,
+             rrect(-0.9, Y_DS, 102.0, 13.5, 1.0)] + [rrect(-0.9, yc, 82.0, 3.8, 0.8) for yc in Y_ENC]
+    trous_bas = [rrect(-0.9, Y_DS, corde(50) + 1, 13.5, 1.0)] + [rrect(-0.9, yc, corde(40) + 1, 3.8, 0.8) for yc in Y_ENC]
+else:  # P2 EVA : une couche, forme bouteille, dessous + coasters à plat avec encoche doigts, réserve fleur
+    trous = [trou_bt, trou_ds, trou_fl]
+    trous_bas = []
+dessus = sbox(-COTE / 2, -COTE / 2, COTE / 2, COTE / 2).difference(unary_union(trous))
 H_CAL = ZC - ZR  # ≈ 51,7
 
 
 def plaque_trouee(name, poly, ep, z_centre, mats_top, mat_flanc, mat_bas):
-    cu = bpy.data.curves.new(name, "CURVE"); cu.dimensions = "2D"; cu.fill_mode = "BOTH"
-    cu.extrude = ep / 2 * S
+    """Plaque découpée : triangulation contrainte du polygone à trous (shapely), extrudée sur ep."""
+    import shapely
+    bm = bmesh.new(); cache = {}
+
+    def vt(x, y, z):
+        k = (round(x, 4), round(y, 4), z)
+        if k not in cache:
+            cache[k] = bm.verts.new(V(x, y, z))
+        return cache[k]
+    for tri in shapely.constrained_delaunay_triangles(poly).geoms:
+        c3 = list(tri.exterior.coords)[:3]
+        if Polygon(c3).area < 1e-6:
+            continue
+        if Polygon(c3).exterior.is_ccw is False:
+            c3 = c3[::-1]
+        bm.faces.new([vt(x, y, ep / 2) for x, y in c3])
+        bm.faces.new([vt(x, y, -ep / 2) for x, y in reversed(c3)])
     for ring in [poly.exterior] + list(poly.interiors):
         pts = list(ring.coords)[:-1]
-        sp = cu.splines.new("POLY"); sp.points.add(len(pts) - 1)
-        for p, (x, y) in zip(sp.points, pts):
-            p.co = (x * S, y * S, 0, 1)
-        sp.use_cyclic_u = True
-    ob = bpy.data.objects.new(name, cu); COL_CAL.objects.link(ob)
-    dg = bpy.context.evaluated_depsgraph_get()
-    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
-    bpy.data.objects.remove(ob); cu_ = bpy.data.curves[name]; bpy.data.curves.remove(cu_)
+        if ring.is_ccw != (ring is poly.exterior):
+            pts = pts[::-1]
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
+            bm.faces.new((vt(x0, y0, -ep / 2), vt(x1, y1, -ep / 2), vt(x1, y1, ep / 2), vt(x0, y0, ep / 2)))
+    for f in bm.faces:  # faces haut/bas orientées et matériau par position (pas par normale)
+        zs = [v.co.z for v in f.verts]
+        if max(zs) - min(zs) < 1e-9:
+            haut = zs[0] > 0
+            f.normal_update()
+            if (f.normal.z > 0) != haut:
+                f.normal_flip()
+            f.material_index = 0 if haut else 2
+        else:
+            f.material_index = 1
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     me.materials.append(mats_top); me.materials.append(mat_flanc); me.materials.append(mat_bas)
-    for p in me.polygons:
-        p.material_index = 0 if p.normal.z > 0.5 else (2 if p.normal.z < -0.5 else 1)
     o = bpy.data.objects.new(name, me); COL_CAL.objects.link(o); o.parent = plateau
     o.location = V(0, 0, z_centre)
     return o
@@ -366,7 +446,14 @@ if CALAGE == "carton":
               {"+Z": M["tranche_rehausse"], "def": M["creme"]}, rot=(0, 0, rot), parent=plateau)
 else:
     plaque_trouee("Calage – mousse EVA 50 mm découpée", sbox(-338 / 2, -338 / 2, 338 / 2, 338 / 2).difference(
-        unary_union([trou_bt, trou_ds, trou_fl])), H_CAL, ZR + H_CAL / 2, M["eva"], M["eva"], M["eva"])
+        unary_union(trous)), H_CAL, ZR + H_CAL / 2, M["eva_vert"], M["eva"], M["eva"])
+if CALAGE == "carton":  # languettes entre fente et coin : le coin du livret passe dessous
+    for k, c in enumerate(coins_lv):
+        lg_ = Point(c).buffer(R_ARC - 0.4, quad_segs=24).intersection(sbox(LV_X - LV_W / 2, LV_Y - LV_H / 2, LV_X + LV_W / 2, LV_Y + LV_H / 2))
+        plaque_trouee(f"Calage – languette livret {k + 1}", lg_, 0.5, ZC + 0.85, M["creme"], M["tranche_calage"], M["kraft"])
+# fond (dessus de rehausse) : carton imprimé crème, P1 et P2
+plaque_trouee("Rehausse – dessus imprimé crème", sbox(-RH / 2, -RH / 2, RH / 2, RH / 2).difference(unary_union(trous_bas))
+              if trous_bas else sbox(-RH / 2, -RH / 2, RH / 2, RH / 2), E, ZR - E / 2, M["creme"], M["tranche_calage"], M["kraft"])
 
 # ── contenu ──
 def tour(name, profil, segs=64, mat=None, parent=plateau):
@@ -385,35 +472,21 @@ def tour(name, profil, segs=64, mat=None, parent=plateau):
     return ob
 
 
-# bouteille Ø 96,5 × 300, couchée (axe Y, col vers l'arrière)
-verre, nt, p = nodes_principled("Mat – Verre extra-blanc légèrement teinté")
-p.inputs["Base Color"].default_value = hexc("#E3EEE6"); p.inputs["Roughness"].default_value = 0.03
-p.inputs["Transmission Weight"].default_value = 1.0; p.inputs["IOR"].default_value = 1.5
-liquide = mat_simple("Mat – Liquide", "#E9DFAE", 0.05); liquide.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value = 0.9
-r = 96.5 / 2
-prof = [(0, 0.1), (0, 40), (1.5, 45.5), (5, r), (198, r), (215, r - 3), (232, 34), (248, 20), (258, 15.6), (284, 15.6),
-        (286, 17.2), (300, 17.2), (300, 0.1)]
+# bouteille d'après plan (scène de référence), couchée, étiquette vers le haut, capsule vers l'arrière
+r = R_BT
 bt = bpy.data.objects.new("Bouteille (repère)", None); COL_CONT.objects.link(bt); bt.parent = plateau
-Y_PIED = -L_TROU_BT / 2 + (12.5 if CALAGE == "carton" else 6)
-bt.location = V(-109.7, Y_PIED, ZR + r); bt.rotation_euler = (-math.pi / 2, 0, 0)
-tour("Bouteille – verre", prof, mat=verre, parent=bt)
-tour("Bouteille – liquide", [(3, 0.1), (3, r - 3), (190, r - 3), (205, r - 6), (205, 0.1)], mat=liquide, parent=bt)
-tour("Bouteille – capsule 567", [(244, 21.2), (258, 16.2), (284, 16.2), (286, 17.8), (300.6, 17.8), (300.6, 0.1)],
-     mat=mat_simple("Mat – Capsule 567", C567, 0.35, 0.6), parent=bt)
-et = mat_imprime("Mat – Étiquette bouteille", "etiquette.png")
-lab = tour("Bouteille – étiquette", [(40, r + 0.25), (150, r + 0.25)], mat=et, parent=bt)
-uvl = lab.data.uv_layers.new()
-for poly in lab.data.polygons:
-    for li in poly.loop_indices:
-        co = lab.data.vertices[lab.data.loops[li].vertex_index].co
-        a = (math.atan2(co.y, co.x) / (2 * math.pi)) % 1.0
-        uvl.data[li].uv = (a, (co.z / S - 40) / 110)
-lab.rotation_euler = (0, 0, math.radians(90))  # médaillon vers le haut
+bt.matrix_basis = (Matrix.Translation(V(X_BT, Y_PIED, ZR + R_BT + 0.3)) @ Matrix.Rotation(math.pi / 2, 4, "Z")
+                   @ Matrix.Translation(-SRC_BASE))
+for o in BT_OBJS:
+    o.parent = bt; o.matrix_parent_inverse = Matrix.Identity(4)
 
 # dessous de bouteille Ø 100 (céramique 567 émaillée, hyp. épaisseur 12)
 ds = tour("Dessous de bouteille Ø 100", [(0, 0.1), (0, 48), (1.5, 50), (12, 50), (12, 46), (10.5, 44), (10.5, 0.1)],
           mat=mat_simple("Mat – Céramique émaillée 567", C567, 0.12, coat=0.6))
-ds.location = V(-0.9, 0, ZR + (12.5 if CALAGE == "eva" else 0))
+if CALAGE == "carton":
+    ds.location = V(-0.9, Y_DS - 6, ZR - ENF + 50); ds.rotation_euler = (-math.pi / 2, 0, 0)
+else:
+    ds.location = V(-0.9, 0, ZR + 12.5)
 
 # coasters liège Ø 80 × 3 (hyp. 4 pièces + film) : P1 debout au pied de la bouteille ; P2 à plat sous le dessous
 liege = mat_simple("Mat – Liège", "#B98E5F", 0.85)
@@ -424,68 +497,44 @@ ln.links.new(nz.outputs["Fac"], cr.inputs["Fac"]); ln.links.new(cr.outputs["Colo
 for k in range(4):
     c_ = tour(f"Coaster liège Ø 80 – {k + 1}", [(0, 0.1), (0, 39.4), (0.3, 40), (2.7, 40), (3, 39.4), (3, 0.1)], mat=liege)
     if CALAGE == "carton":
-        c_.location = V(-109.7, -L_TROU_BT / 2 + 0.3 + 3 * k, ZR + 40.2); c_.rotation_euler = (-math.pi / 2, 0, 0)
+        c_.location = V(-0.9, Y_ENC[k] - 1.5, ZR - ENF + 40); c_.rotation_euler = (-math.pi / 2, 0, 0)
     else:
         c_.location = V(-0.9, 0, ZR + 3 * k)
 if CALAGE == "eva":
     tour("EVA – réserve coasters Ø 82 (sous logement Ø 102)", [(0, 41), (0, 51), (12, 51), (12, 41), (0, 41)],
          mat=M["eva"]).location = V(-0.9, 0, ZR)
 
-# coquelicot papier crépon (ivoire, cœur 567, tige sauge) : ~250 × 100, couché
-fl = bpy.data.objects.new("Coquelicot (repère)", None); COL_CONT.objects.link(fl); fl.parent = plateau
-fl.location = V(108.8, 0, ZR)
-papier = mat_simple("Mat – Papier crépon ivoire", "#F3EBD6", 0.85)
-pn = papier.node_tree; pb = pn.nodes["Principled BSDF"]
-pb.inputs["Subsurface Weight"].default_value = 0.3
-wav = pn.nodes.new("ShaderNodeTexWave"); wav.inputs["Scale"].default_value = 60; wav.inputs["Distortion"].default_value = 4
-bump = pn.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.25
-pn.links.new(wav.outputs["Fac"], bump.inputs["Height"]); pn.links.new(bump.outputs["Normal"], pb.inputs["Normal"])
-for k in range(5):
-    a = 2 * math.pi * k / 5 + 0.3
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1)
-    pet = bpy.context.active_object; pet.name = f"Coquelicot – pétale {k + 1}"; link(pet, COL_CONT)
-    pet.parent = fl
-    pet.scale = V(27, 21, 6)
-    pet.location = V(15 * math.cos(a), 78 + 15 * math.sin(a), 30 + 4 * math.sin(a * 2))
-    pet.rotation_euler = (0.55 * math.cos(a) + 0.35, 0.55 * math.sin(a), a)
-    d = pet.modifiers.new("froissé", "DISPLACE"); tx = bpy.data.textures.new(f"crepon{k}", "CLOUDS")
-    tx.noise_scale = 0.35; d.texture = tx; d.strength = 0.25
-    bpy.ops.object.shade_smooth(); pet.data.materials.append(papier)
-bpy.ops.mesh.primitive_uv_sphere_add(radius=1); c = bpy.context.active_object; link(c, COL_CONT)
-c.name = "Coquelicot – cœur"; c.parent = fl; c.scale = V(11, 11, 8); c.location = V(0, 76, 34)
-c.data.materials.append(mat_simple("Mat – Cœur 567", C567, 0.5)); bpy.ops.object.shade_smooth()
-cu = bpy.data.curves.new("tige", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = 2.6 * S; cu.bevel_resolution = 4
-sp = cu.splines.new("BEZIER"); sp.bezier_points.add(2)
-for bp, co in zip(sp.bezier_points, [(0, 64, 30), (6, -10, 14), (-4, -118, 6)]):
-    bp.co = V(*co); bp.handle_left_type = bp.handle_right_type = "AUTO"
-tg = bpy.data.objects.new("Coquelicot – tige", cu); COL_CONT.objects.link(tg); tg.parent = fl
-cu.materials.append(mat_simple("Mat – Tige papier sauge", "#4E7F68", 0.8))
-for k, (y, rz) in enumerate(((10, 0.6), (-40, -0.7))):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=1); f_ = bpy.context.active_object; link(f_, COL_CONT)
-    f_.name = f"Coquelicot – feuille {k + 1}"; f_.parent = fl
-    f_.scale = V(9, 30, 1.6); f_.location = V(16 * (1 if k else -1), y, 9); f_.rotation_euler = (0, 0.25, rz)
-    f_.data.materials.append(bpy.data.materials["Mat – Tige papier sauge"]); bpy.ops.object.shade_smooth()
+# fleur ivoire et or sur carte 83,5 × 242 à deux passants (scène de référence) : corolle vers l'arrière
+fl = bpy.data.objects.new("Fleur + carte (repère)", None); COL_CONT.objects.link(fl); fl.parent = plateau
+fl.location = V(X_FL, 0, (ZC if CALAGE == "carton" else ZR) - 1.2)  # carte retirée : passants fixés directement
+bpy.data.objects.remove(bpy.data.objects["Carte amovible · quatre fentes"])
+for o in bpy.data.collections[C_FLEUR].all_objects:
+    if o.parent is None:
+        o.parent = fl; o.matrix_parent_inverse = Matrix.Identity(4)
 
 # leaflet A6 posé sur le calage (sous la soie)
-boite("Leaflet A6 105 × 148", (105, 148, 0.5), (-2, -78, ZC + 0.3), COL_CONT,
-      {"+Z": mat_imprime("Mat – Leaflet couverture", "leaflet.png"), "def": M["creme"]}, rot=(0, 0, math.radians(-5)), parent=plateau)
+boite("Leaflet A6 105 × 148", (LV_W, LV_H, 0.5), (LV_X, LV_Y, ZC + 0.3), COL_CONT,
+      {"+Z": mat_imprime("Mat – Livret A6 couverture", "livret-p1.png" if (TEX / "livret-p1.png").exists() else "leaflet.png"), "def": M["creme"]}, parent=plateau)
 
 # papier de soie imprimé 330 × 330
-soie_m, nt, p = nodes_principled("Mat – Papier de soie imprimé")
-t_ = img(nt, "soie.png"); nt.links.new(t_.outputs["Color"], p.inputs["Base Color"])
-p.inputs["Roughness"].default_value = 0.8; p.inputs["Transmission Weight"].default_value = 0.35
-p.inputs["Subsurface Weight"].default_value = 0.0
+soie_m = bpy.data.materials["Soie option B"]  # motif B vert clair sur ivoire translucide
 N_ = 96
 
 
 def hauteur_contenu(x, y):
     h = None
-    if Y_PIED < y < Y_PIED + 300 and abs(x + 109.7) < r:  # bouteille
-        yy = y - Y_PIED; rr = r if yy < 198 else max(16.0, r - (yy - 198) * 0.33)
-        if abs(x + 109.7) < rr:
-            h = ZR + r + math.sqrt(max(0, rr * rr - (x + 109.7) ** 2))
-    if 50 < x < 168 and 30 < y < 128:  # tête du coquelicot
-        h = ZR + 58
+    rr = r_bt(y - Y_PIED)
+    if rr and abs(x - X_BT) < rr:  # bouteille
+        h = ZR + R_BT + 0.3 + math.sqrt(max(0, rr * rr - (x - X_BT) ** 2))
+    if CALAGE == "carton":
+        if abs(x + 0.9) < 50 and Y_DS - 9 < y < Y_DS + 9:  # dessous céramique debout
+            h = ZR - ENF + 50 + math.sqrt(max(0, 2500 - (x + 0.9) ** 2)) + 0.5
+        elif abs(x + 0.9) < 40 and Y_ENC[0] - 4 < y < Y_ENC[-1] + 4:  # coasters debout
+            h = ZR - ENF + 40 + math.sqrt(max(0, 1600 - (x + 0.9) ** 2)) + 0.5
+        elif abs(x - X_FL) < 46 and 15 < y < 70:  # corolle posée sur le calage
+            h = ZC + 34
+        elif abs(x - X_FL) < 30 and -125 < y < 125:  # tige, feuilles, passants
+            h = ZC + 8
     return h
 
 
@@ -494,7 +543,7 @@ def soie_posee():
     for j in range(N_ + 1):
         for i in range(N_ + 1):
             x, y = -165 + 330 * i / N_, -165 + 330 * j / N_
-            pts[i, j] = [x, y, ZC + 0.8 + (0.6 if -152 < y < -4 and -55 < x < 51 else 0)]
+            pts[i, j] = [x, y, ZC + 0.8 + (0.6 if abs(y - LV_Y) < LV_H / 2 and abs(x - LV_X) < LV_W / 2 else 0)]
     dur = {k: hauteur_contenu(v[0], v[1]) for k, v in pts.items()}
     for it in range(40):
         new = {}
@@ -532,20 +581,21 @@ def soie_relevee():
     return pts
 
 
-pts = soie_relevee() if VUE == 3 else soie_posee()
-bm = bmesh.new(); vv = {}; uvs = bm.loops.layers.uv.new()
-for k, (x, y, z) in pts.items():
-    vv[k] = bm.verts.new(V(x, y, z))
-for j in range(N_):
-    for i in range(N_):
-        f = bm.faces.new((vv[i, j], vv[i + 1, j], vv[i + 1, j + 1], vv[i, j + 1]))
-        for l, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
-            l[uvs].uv = (a / N_, b / N_)
-me = bpy.data.meshes.new("Papier de soie"); bm.to_mesh(me); bm.free()
-for p_ in me.polygons: p_.use_smooth = True
-me.materials.append(soie_m)
-soie = bpy.data.objects.new("Papier de soie imprimé 330 × 330", me); COL_CONT.objects.link(soie); soie.parent = plateau
-so = soie.modifiers.new("ép", "SOLIDIFY"); so.thickness = 0.08 * S
+if VUE < 5:  # vues 5-6 : contrôle des jeux et gros plan, sans soie
+    pts = soie_relevee() if VUE == 3 else soie_posee()
+    bm = bmesh.new(); vv = {}; uvs = bm.loops.layers.uv.new()
+    for k, (x, y, z) in pts.items():
+        vv[k] = bm.verts.new(V(x, y, z))
+    for j in range(N_):
+        for i in range(N_):
+            f = bm.faces.new((vv[i, j], vv[i + 1, j], vv[i + 1, j + 1], vv[i, j + 1]))
+            for l, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
+                l[uvs].uv = (a / N_, b / N_)
+    me = bpy.data.meshes.new("Papier de soie"); bm.to_mesh(me); bm.free()
+    for p_ in me.polygons: p_.use_smooth = True
+    me.materials.append(soie_m)
+    soie = bpy.data.objects.new("Papier de soie imprimé 330 × 330", me); COL_CONT.objects.link(soie); soie.parent = plateau
+    so = soie.modifiers.new("ép", "SOLIDIFY"); so.thickness = 0.08 * S
 
 # ───────────────────────── studio + caméras ─────────────────────────
 bpy.ops.mesh.primitive_plane_add(size=8); sol = bpy.context.active_object; sol.name = "Studio – sol"; link(sol, COL_STUDIO)
@@ -588,16 +638,25 @@ else:
         viser((0.52, -0.80, 0.56), (0.0, 0.0, 0.055), 50)
     elif VUE == 2:
         viser((0.70, -0.92, 0.70), (0.10, 0.0, 0.05), 46)
-    else:
+    elif VUE == 3:
         viser((0.36, -0.66, 1.12), (0.23, 0.03, 0.04), 42)
+    elif VUE == 6:  # gros plan encoches coasters + passants de la carte fleur
+        o_ = plateau.location
+        c_loc, c_cib = Vector((o_.x + 0.30, o_.y - 0.36, o_.z + 0.50)), Vector((o_.x + 0.05, o_.y + 0.0, o_.z + 0.05))
+        viser(c_loc, c_cib, 42)
+        cam_d.dof.use_dof = True; cam_d.dof.focus_distance = (c_cib - c_loc).length; cam_d.dof.aperture_fstop = 8
+    else:  # vue de dessus orthographique du tiroir sorti
+        cx = plateau.location.x
+        cam.location = (cx, 0, 1.2); cam.rotation_euler = (0, 0, 0)
+        cam_d.type = "ORTHO"; cam_d.ortho_scale = 0.40
 
 # ───────────────────────── rendu ─────────────────────────
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = SAMPLES
 sc.cycles.use_denoising = True; sc.cycles.max_bounces = 10; sc.cycles.transmission_bounces = 10
-sc.render.resolution_x, sc.render.resolution_y = 1280, 720
+sc.render.resolution_x, sc.render.resolution_y = (1000, 1000) if VUE == 5 else (1280, 720)
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 sc.render.image_settings.file_format = "PNG"
-nom = {1: "v1-ferme-3-4", 2: "v2-rabat-ouvert-tiroir-mi-sorti", 3: "v3-tiroir-sorti-contenu", 4: "v4-detail-vernis-selectif"}[VUE]
+nom = {1: "v1-ferme-3-4", 2: "v2-rabat-ouvert-tiroir-mi-sorti", 3: "v3-tiroir-sorti-contenu", 4: "v4-detail-vernis-selectif", 5: "v5-dessus-controle-jeux", 6: "v6-gros-plan-encoches-passants"}[VUE]
 suffixe = "" if VUE in (1, 4) else f"-plateau-{PLATEAU}" + ("" if VUE == 2 else f"-{'P1-calage-carton' if CALAGE == 'carton' else 'P2-calage-EVA'}")
 fichier = OUT / f"secret-beautanic-coffret-v5-abordable-{nom}{suffixe}-lowres-15-12-2026"
 sc.render.filepath = str(fichier) + ".png"
