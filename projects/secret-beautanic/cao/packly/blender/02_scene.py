@@ -2,7 +2,9 @@
 Usage : python 02_scene.py <dossier_textures> <dossier_sortie> <vue> <plateau> <calage> [samples]
   vue     : 1 fermé 3/4 · 2 rabat ouvert, tiroir mi-sorti · 3 tiroir sorti, soie relevée · 4 détail vernis sélectif
             · 5 dessus orthographique du tiroir (contrôle des jeux, sans soie) · 6 gros plan encoches + passants
-            · 7 tiroir sorti, soie posée sur le contenu · 8 gros plan fleur (sans soie)
+            · 7 tiroir sorti, soie posée sur le contenu · 8 gros plan fleur (sans soie) · 9 gros plan dessous de bouteille
+  env SB_COASTERS=sousbock : 4 coasters carton sous-bock 1,2 festonnés imprimés recto verso
+  env SB_DESSOUS=liege : dessous de bouteille liège rond Ø 100 découpé laser (gravure cercle + médaillon « sb ») à la place de la céramique
   env SB_FLEUR=bleuet [SB_FLEUR_COUL=bleu|blanc] : brin de bleuet artificiel 3 têtes à la place de la fleur ivoire
   plateau : sauge | 567
   calage  : carton (P1, calage découpe 50 mm) | eva (P2, mousse EVA 50 mm, même découpe)
@@ -23,6 +25,10 @@ argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 TEX, OUT, VUE, PLATEAU, CALAGE = Path(argv[0]), Path(argv[1]), int(argv[2]), argv[3], argv[4]
 SAMPLES = int(argv[5]) if len(argv) > 5 else 48
 HD = os.environ.get("SB_HD") == "1"  # haute déf : 2560 × 1440, soie plus fine
+DESSOUS = os.environ.get("SB_DESSOUS", "ceramique")  # ceramique | liege (dessous de bouteille liège découpé laser, festonné)
+EP_DS = 12.0 if DESSOUS == "ceramique" else 6.0  # épaisseur du dessous de bouteille (hyp.)
+COASTERS = os.environ.get("SB_COASTERS", "liege")  # liege (Ø 80 × 3) | sousbock (carton sous-bock 1,2 festonné, imprimé R/V)
+EP_CO = 3.0 if COASTERS == "liege" else 1.2
 FLEUR = os.environ.get("SB_FLEUR", "ivoire")  # ivoire (scène de référence) | bleuet (fleur artificielle 3 têtes)
 FLEUR_COUL = os.environ.get("SB_FLEUR_COUL", "bleu")  # bleuet : bleu | blanc
 OUT.mkdir(parents=True, exist_ok=True)
@@ -290,7 +296,7 @@ bout(+1, ouvert); bout(-1, False)
 PX_, PY_, PZ_, E = 343.0, 343.0, 144.0, 1.7
 plateau = bpy.data.objects.new("Plateau (repère)", None); COL_PLAT.objects.link(plateau)
 x_ferme = -LX / 2 + T + 0.6 + PX_ / 2           # poussé contre le bout -X, jeu tirette côté +X
-plateau.location = V({1: x_ferme, 2: x_ferme + 175, 3: LX / 2 + 70 + PX_ / 2, 7: LX / 2 + 70 + PX_ / 2, 5: LX / 2 + 70 + PX_ / 2, 6: LX / 2 + 70 + PX_ / 2, 8: LX / 2 + 70 + PX_ / 2, 4: x_ferme}[VUE], 0, T + 0.4)
+plateau.location = V({1: x_ferme, 2: x_ferme + 175, 3: LX / 2 + 70 + PX_ / 2, 7: LX / 2 + 70 + PX_ / 2, 5: LX / 2 + 70 + PX_ / 2, 6: LX / 2 + 70 + PX_ / 2, 8: LX / 2 + 70 + PX_ / 2, 9: LX / 2 + 70 + PX_ / 2, 10: x_ferme, 4: x_ferme}[VUE], 0, T + 0.4)
 boite("Plateau – fond", (PX_, PY_, E), (0, 0, E / 2), COL_PLAT, {"def": M["plateau"]}, parent=plateau)
 hp = PZ_ - E
 for nom, loc, rot in (("avant", (0, -PY_ / 2 + E / 2), 0), ("arrière", (0, PY_ / 2 - E / 2), math.pi),
@@ -486,9 +492,9 @@ coins_lv = [(LV_X + sx * LV_W / 2, LV_Y - LV_H / 2) for sx in (-1, 1)]
 rect_lv = sbox(LV_X - LV_W / 2 - 2.5, LV_Y - LV_H / 2 - 2.5, LV_X + LV_W / 2 + 2.5, LV_Y + LV_H / 2 + 2.5)
 fentes_lv = [Point(c).buffer(R_ARC + 0.4, quad_segs=24).difference(Point(c).buffer(R_ARC - 0.4, quad_segs=24)).intersection(rect_lv)
              for c in coins_lv]
-trous = [trou_bt, rrect(-0.9, Y_DS, 102.0, 13.5, 1.0)] + [rrect(-0.9, yc, 82.0, 3.8, 0.8) for yc in Y_ENC]
+trous = [trou_bt, rrect(-0.9, Y_DS, 102.0, EP_DS + 1.5, 1.0)] + [rrect(-0.9, yc, 82.0, EP_CO + 0.8, 0.5) for yc in Y_ENC]
 if CALAGE == "carton":  # encoches plus courtes dans le fond : le disque descend de ENF mm et repose sur leurs extrémités
-    trous_bas = [rrect(-0.9, Y_DS, corde(50) + 1, 13.5, 1.0)] + [rrect(-0.9, yc, corde(40) + 1, 3.8, 0.8) for yc in Y_ENC]
+    trous_bas = [rrect(-0.9, Y_DS, corde(50) + 1, EP_DS + 1.5, 1.0)] + [rrect(-0.9, yc, corde(40) + 1, EP_CO + 0.8, 0.5) for yc in Y_ENC]
     Z_DISQ = ZR - ENF
 else:  # P2 : encoches traversantes dans la mousse, disques posés sur le fond
     trous_bas = []
@@ -588,9 +594,75 @@ for o in BT_OBJS:
     o.parent = bt; o.matrix_parent_inverse = Matrix.Identity(4)
 
 # dessous de bouteille Ø 100 (céramique 567 émaillée, hyp. épaisseur 12)
-ds = tour("Dessous de bouteille Ø 100", [(0, 0.1), (0, 48), (1.5, 50), (12, 50), (12, 46), (10.5, 44), (10.5, 0.1)],
-          mat=mat_simple("Mat – Céramique émaillée 567", C567, 0.12, coat=0.6))
-ds.location = V(-0.9, Y_DS - 6, Z_DISQ + 50); ds.rotation_euler = (-math.pi / 2, 0, 0)
+def mat_liege(name, c0, c1, grain=2500):
+    """Liège aggloméré : granulés (voronoï) + bruit fin, mat."""
+    m, nt, p = nodes_principled(name); p.inputs["Roughness"].default_value = 0.88; p.inputs["Specular IOR Level"].default_value = 0.2
+    vo = nt.nodes.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value = grain / 3  # granulés ≈ 1 mm, teinte aléatoire
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = grain; nz.inputs["Detail"].default_value = 8
+    sp = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(vo.outputs["Color"], sp.inputs[0])
+    mx = nt.nodes.new("ShaderNodeMath"); mx.operation = "MULTIPLY_ADD"; mx.inputs[1].default_value = 0.65
+    nt.links.new(sp.outputs[0], mx.inputs[0]); nt.links.new(nz.outputs["Fac"], mx.inputs[2])
+    mm = nt.nodes.new("ShaderNodeMath"); mm.operation = "MULTIPLY"; mm.inputs[1].default_value = 0.7
+    nt.links.new(mx.outputs[0], mm.inputs[0]); mx = mm
+    cr = nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color = hexc(c0); cr.color_ramp.elements[1].color = hexc(c1)
+    cr.color_ramp.elements[0].position = 0.3; cr.color_ramp.elements[1].position = 0.72
+    nt.links.new(mx.outputs[0], cr.inputs["Fac"]); nt.links.new(cr.outputs["Color"], p.inputs["Base Color"])
+    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.8; bp.inputs["Distance"].default_value = 0.0003
+    nt.links.new(mx.outputs[0], bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], p.inputs["Normal"])
+    return m, nt, p, cr, bp
+
+
+def gravure_coaster():
+    """Masque de gravure 100 × 100 mm (20 px/mm, haut de l'image = haut du dessous debout), d'après le plan client
+    « Dessous bouteille dimensions » : cercle intérieur Ø ≈ 85 + médaillon festonné « sb » Ø ≈ 24 au centre."""
+    from PIL import Image, ImageDraw
+    f = TEX / "coaster_gravure_rond.png"
+    if f.exists():
+        return f.name
+    k_ = 20; im = Image.new("L", (100 * k_, 100 * k_), 0); d = ImageDraw.Draw(im)
+    c_ = 50 * k_
+    for r_, v_ in ((42.6, 255), (42.05, 0)):  # cercle gravé Ø 84,6, trait 0,55 mm
+        d.ellipse((c_ - r_ * k_, c_ - r_ * k_, c_ + r_ * k_, c_ + r_ * k_), fill=v_)
+    med = Image.open(TEX / "etui_dessus_mask.png").convert("L"); w_, h_ = med.size
+    med = med.crop((w_ // 2 - 300, h_ // 2 - 300, w_ // 2 + 300, h_ // 2 + 300)).point(lambda v: 255 if v > 128 else 0)
+    med = med.crop(med.getbbox()); D_ = int(24 * k_); med = med.resize((D_, int(med.height * D_ / med.width)))
+    im.paste(255, (c_ - med.width // 2, c_ - med.height // 2), med)
+    im.save(f)
+    return f.name
+
+
+FESTON = Point(0, 0).buffer(50.0, quad_segs=48)  # rév. 6 : rond Ø 100, forme du plan client (plus de festons)
+Y_TROU = -30.0  # trou de tige Ø 6 décalé vers le haut (repère local : -Y = haut une fois debout), le logo occupe le centre
+if DESSOUS == "liege":
+    # dessous de bouteille liège 6 mm (hyp.), découpe laser ronde Ø 100, trou Ø 6 pour la tige de fleur, logo gravé laser
+    # sur la face avant (vers -Y), tranche brûlée plus foncée
+    nom_g = gravure_coaster()
+    m_face, nt_, p_, cr_, bp_ = mat_liege("Mat – Liège dessous, face gravée laser", "#6E4626", "#C99C69")
+    tc_ = nt_.nodes.new("ShaderNodeTexCoord"); mp_ = nt_.nodes.new("ShaderNodeMapping")
+    mp_.inputs["Scale"].default_value = (10, -10, 1); mp_.inputs["Location"].default_value = (0.5, 0.5, 0)
+    nt_.links.new(tc_.outputs["Object"], mp_.inputs["Vector"])
+    gi = img(nt_, nom_g, True); gi.extension = "CLIP"; nt_.links.new(mp_.outputs["Vector"], gi.inputs["Vector"])
+    mx_ = nt_.nodes.new("ShaderNodeMix"); mx_.data_type = "RGBA"
+    nt_.links.new(gi.outputs["Color"], mx_.inputs["Factor"]); nt_.links.new(cr_.outputs["Color"], mx_.inputs[6])
+    mx_.inputs[7].default_value = hexc("#4A2C17"); nt_.links.new(mx_.outputs[2], p_.inputs["Base Color"])
+    inv_ = nt_.nodes.new("ShaderNodeMath"); inv_.operation = "SUBTRACT"; inv_.inputs[0].default_value = 1.0
+    nt_.links.new(gi.outputs["Color"], inv_.inputs[1])
+    ad_ = nt_.nodes.new("ShaderNodeMath"); ad_.operation = "MULTIPLY_ADD"; ad_.inputs[2].default_value = 0.0
+    nt_.links.new(bp_.inputs["Height"].links[0].from_socket, ad_.inputs[0]); ad_.inputs[1].default_value = 0.15
+    ad2 = nt_.nodes.new("ShaderNodeMath"); ad2.operation = "ADD"
+    nt_.links.new(ad_.outputs[0], ad2.inputs[0]); nt_.links.new(inv_.outputs[0], ad2.inputs[1])
+    nt_.links.new(ad2.outputs[0], bp_.inputs["Height"]); bp_.inputs["Distance"].default_value = 0.0003
+    m_dos = mat_liege("Mat – Liège dessous, dos", "#6E4626", "#C99C69")[0]
+    m_tr = mat_liege("Mat – Liège tranche brûlée laser", "#2E1B0E", "#6A4426", grain=3500)[0]
+    ds = plaque_trouee("Dessous de bouteille liège Ø 100", FESTON.difference(Point(0, Y_TROU).buffer(3.0, quad_segs=16)),
+                       EP_DS, 0, m_dos, m_tr, m_face)
+    COL_CAL.objects.unlink(ds); COL_CONT.objects.link(ds)
+    bv_ = ds.modifiers.new("arête", "BEVEL"); bv_.width = 0.15 * S; bv_.segments = 2
+    ds.location = V(-0.9, Y_DS, Z_DISQ + 50); ds.rotation_euler = (-math.pi / 2, 0, 0)
+else:
+    ds = tour("Dessous de bouteille Ø 100", [(0, 0.1), (0, 48), (1.5, 50), (12, 50), (12, 46), (10.5, 44), (10.5, 0.1)],
+              mat=mat_simple("Mat – Céramique émaillée 567", C567, 0.12, coat=0.6))
+    ds.location = V(-0.9, Y_DS - 6, Z_DISQ + 50); ds.rotation_euler = (-math.pi / 2, 0, 0)
 
 # coasters liège Ø 80 × 3 (hyp. 4 pièces + film) : P1 debout au pied de la bouteille ; P2 à plat sous le dessous
 liege = mat_simple("Mat – Liège", "#B98E5F", 0.85)
@@ -598,9 +670,71 @@ ln = liege.node_tree; lb = ln.nodes["Principled BSDF"]
 nz = ln.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 2500; nz.inputs["Detail"].default_value = 8
 cr = ln.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color = hexc("#8C6239"); cr.color_ramp.elements[1].color = hexc("#CFA676")
 ln.links.new(nz.outputs["Fac"], cr.inputs["Fac"]); ln.links.new(cr.outputs["Color"], lb.inputs["Base Color"])
-for k in range(4):
-    c_ = tour(f"Coaster liège Ø 80 – {k + 1}", [(0, 0.1), (0, 39.4), (0.3, 40), (2.7, 40), (3, 39.4), (3, 0.1)], mat=liege)
-    c_.location = V(-0.9, Y_ENC[k] - 1.5, Z_DISQ + 40); c_.rotation_euler = (-math.pi / 2, 0, 0)
+FEST_CO = unary_union([Point(0, 0).buffer(33.0, quad_segs=32)] +
+                      [Point(33.0 * math.cos(2 * math.pi * k / 18), 33.0 * math.sin(2 * math.pi * k / 18)).buffer(7.0, quad_segs=16)
+                       for k in range(18)])  # Ø 80, 18 festons jointifs (planche client)
+
+
+def impressions_sousbock():
+    """4 faces imprimées 80 × 80 mm (20 px/mm) d'après la planche client « objets couleurs réelles » :
+    1 crème + « sb » vert + filet ; 2 crème + logotype vert + bordure verte ; 3 vert + « sb » crème + filet clair ;
+    4 vert + logotype crème + bordure crème. Haut de l'image = haut du coaster debout."""
+    from PIL import Image, ImageDraw
+    k_ = 20; N = 80 * k_; CR, VE, FI = (248, 247, 227), (4, 58, 43), (64, 140, 110)
+    med = Image.open(TEX / "etui_dessus_mask.png").convert("L"); w_, h_ = med.size
+    sb = med.crop((w_ // 2 - 130, h_ // 2 - 125, w_ // 2 + 70, h_ // 2 + 125)).point(lambda v: 255 if v > 128 else 0)
+    sb = sb.crop(sb.getbbox()); hh = 14 * k_; sb = sb.resize((int(sb.width * hh / sb.height), hh))
+    lg = Image.open(TEX / "_logo_crop.png").convert("L").point(lambda v: 255 if v > 128 else 0); lg = lg.crop(lg.getbbox())
+    ww = 44 * k_; lg = lg.resize((ww, int(lg.height * ww / lg.width)))
+    def px(g):
+        return [((x + 40) * k_, (40 - y) * k_) for x, y in g.exterior.coords]
+    noms = []
+    for i, (fond, enc, motif, bord) in enumerate(((CR, VE, sb, ("filet", VE, 0.8, 0.35)), (CR, VE, lg, ("bande", VE, 0, 3.6)),
+                                                  (VE, CR, sb, ("filet", FI, 2.0, 0.3)), (VE, CR, lg, ("bande", CR, 0, 2.4)))):
+        f = TEX / f"coaster_sousbock_{i + 1}.png"; noms.append(f.name)
+        if f.exists():
+            continue
+        im = Image.new("RGB", (N, N), fond); d = ImageDraw.Draw(im)
+        typ, cb, ins, lw = bord
+        if typ == "bande":
+            d.polygon(px(FEST_CO.buffer(2)), fill=cb); d.polygon(px(FEST_CO.buffer(-lw)), fill=fond)
+            if cb == CR:
+                d.line(px(FEST_CO.buffer(-0.15)), fill=VE, width=int(0.25 * k_))
+        else:
+            d.line(px(FEST_CO.buffer(-ins)), fill=cb, width=max(2, int(lw * k_)))
+        im.paste(enc, (N // 2 - motif.width // 2, N // 2 - motif.height // 2), motif)
+        im.save(f)
+    return noms
+
+
+def mat_imprime_obj(nom, fichier, diam, miroir=False):
+    """Impression posée en coordonnées objet (plaque centrée), image carrée = diam mm."""
+    m, nt, p = nodes_principled(nom); p.inputs["Roughness"].default_value = 0.7; p.inputs["Specular IOR Level"].default_value = 0.25
+    tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping")
+    k = 1000.0 / diam; mp.inputs["Scale"].default_value = (-k if miroir else k, -k, 1); mp.inputs["Location"].default_value = (0.5, 0.5, 0)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    t = img(nt, fichier); t.extension = "EXTEND"; nt.links.new(mp.outputs["Vector"], t.inputs["Vector"])
+    nt.links.new(t.outputs["Color"], p.inputs["Base Color"])
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 3000; nz.inputs["Detail"].default_value = 6
+    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.12; bp.inputs["Distance"].default_value = 0.0001
+    nt.links.new(nz.outputs["Fac"], bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], p.inputs["Normal"])
+    return m
+
+
+if COASTERS == "sousbock":
+    # 4 coasters carton sous-bock 1,2 mm, découpe à la forme (festons), impression recto verso ; recto vers l'avant (-Y)
+    faces = impressions_sousbock()
+    m_tr_sb = mat_simple("Mat – Tranche carton sous-bock", "#D8D0BC", 0.95)
+    for k, (r_, v_) in enumerate(((0, 1), (2, 3), (1, 0), (3, 2))):
+        c_ = plaque_trouee(f"Coaster carton sous-bock 1,2 festonné – {k + 1}", FEST_CO, EP_CO, 0,
+                           mat_imprime_obj(f"Mat – Sous-bock {k + 1} verso", faces[v_], 80, miroir=True), m_tr_sb,
+                           mat_imprime_obj(f"Mat – Sous-bock {k + 1} recto", faces[r_], 80))
+        COL_CAL.objects.unlink(c_); COL_CONT.objects.link(c_)
+        c_.location = V(-0.9, Y_ENC[k], Z_DISQ + 40); c_.rotation_euler = (-math.pi / 2, 0, 0)
+else:
+    for k in range(4):
+        c_ = tour(f"Coaster liège Ø 80 – {k + 1}", [(0, 0.1), (0, 39.4), (0.3, 40), (2.7, 40), (3, 39.4), (3, 0.1)], mat=liege)
+        c_.location = V(-0.9, Y_ENC[k] - 1.5, Z_DISQ + 40); c_.rotation_euler = (-math.pi / 2, 0, 0)
 
 # fleur ivoire et or sur carte 83,5 × 242 à deux passants (scène de référence) : corolle vers l'arrière
 fl = bpy.data.objects.new("Fleur + carte (repère)", None); COL_CONT.objects.link(fl); fl.parent = plateau
@@ -793,7 +927,32 @@ def viser(loc, cible, focale=50):
     cam.rotation_euler = (Vector(cible) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
 
 
-if VUE == 4:
+if VUE == 10:  # packshot : bouteille debout à côté du dessous liège posé à plat, bleuet piqué dans le trou excentré
+    import fleur_bleuet
+    for o in bpy.data.objects:  # (all_objects des collections : cache périmé après suppression de la fleur ivoire)
+        if o is not sol and o.type not in ("CAMERA", "LIGHT"):
+            o.hide_render = True
+    garde = set(BT_OBJS) | {ds}
+    for o in garde:
+        o.hide_render = False
+    bt.parent = None
+    bt.matrix_basis = (Matrix.Translation(V(60, 35, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Rotation(-math.pi / 2, 4, "Y")
+                       @ Matrix.Translation(-SRC_BASE))
+    ds.parent = None; ds.matrix_parent_inverse = Matrix.Identity(4)
+    ds.location = V(-70, -20, EP_DS / 2); ds.rotation_euler = (math.pi, 0, 0)  # face gravée en haut, trou vers l'arrière
+    pied = bpy.data.objects.new("Bleuet debout (repère)", None); COL_STUDIO.objects.link(pied)
+    pied.matrix_basis = Matrix.Translation(V(-70, -20 - Y_TROU, 2.0)) @ Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Translation(V(0, 125, 0))
+    b2 = fleur_bleuet.construire(COL_STUDIO, pied, FLEUR_COUL if FLEUR == "bleuet" else "bleu", graine=5)
+    for o in b2.children_recursive:
+        o.hide_render = False
+    sol.data.materials[0].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = hexc("#ECE8DF")
+    w.node_tree.nodes["Background"].inputs[0].default_value = hexc("#EFEBE3"); w.node_tree.nodes["Background"].inputs[1].default_value = 0.3
+    lampe("Clé douce", (-0.6, -0.7, 0.9), (0, 0, 0.12), 32, 1.2)
+    lampe("Remplissage", (0.8, -0.4, 0.4), (0, 0, 0.12), 10, 1.2)
+    lampe("Contre", (0.1, 0.9, 0.7), (0, 0, 0.15), 22, 1.0)
+    viser((0.06, -0.95, 0.34), (-0.005, 0.0, 0.15), 50)
+    cam_d.dof.use_dof = True; cam_d.dof.focus_distance = 0.97; cam_d.dof.aperture_fstop = 8
+elif VUE == 4:
     viser((0.11, -0.30, 0.30), (0.0, -0.02, 0.148), 70)
     cam_d.dof.use_dof = True; cam_d.dof.focus_distance = 0.33; cam_d.dof.aperture_fstop = 8
     lampe("Rasante gauche", (-0.7, -0.05, 0.175), (0, 0, 0.148), 45, 0.2)
@@ -803,7 +962,7 @@ if VUE == 4:
     M["dessus"].node_tree.nodes["Bump"].inputs["Strength"].default_value = 0.8
     pb_ = M["dessus"].node_tree.nodes["Principled BSDF"]; pb_.inputs["Specular IOR Level"].default_value = 0.12
     M["dessus"].node_tree.nodes["Map Range"].inputs["To Min"].default_value = 0.78
-else:
+elif VUE != 10:
     lampe("Clé", (-0.9, -0.9, 1.3), (0.1, 0, 0), 85, 1.4)
     lampe("Remplissage", (1.2, -0.5, 0.6), (0.1, 0, 0.05), 22, 1.6)
     lampe("Contre", (0.2, 1.2, 1.0), (0.1, 0, 0.05), 45, 1.2)
@@ -818,6 +977,12 @@ else:
         c_loc, c_cib = Vector((o_.x + 0.30, o_.y - 0.36, o_.z + 0.50)), Vector((o_.x + 0.05, o_.y + 0.0, o_.z + 0.05))
         viser(c_loc, c_cib, 42)
         cam_d.dof.use_dof = True; cam_d.dof.focus_distance = (c_cib - c_loc).length; cam_d.dof.aperture_fstop = 8
+    elif VUE == 9:  # gros plan dessous de bouteille (face avant, logo)
+        o_ = plateau.location
+        c_cib = Vector((o_.x - 0.9 * S + 0.005, o_.y + Y_DS * S, o_.z + (Z_DISQ + 72) * S))
+        c_loc = c_cib + Vector((0.07, -0.20, 0.11))
+        viser(c_loc, c_cib, 60)
+        cam_d.dof.use_dof = True; cam_d.dof.focus_distance = (c_cib - c_loc).length; cam_d.dof.aperture_fstop = 5.6
     elif VUE == 8:  # gros plan fleur sur le calage
         o_ = plateau.location
         c_cib = Vector((o_.x + X_FL * S, o_.y + 0.07, o_.z + ZC * S + 0.012))
@@ -838,9 +1003,13 @@ if HD:
     sc.cycles.adaptive_threshold = 0.008; sc.render.film_transparent = False
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 sc.render.image_settings.file_format = "PNG"
-nom = {1: "v1-ferme-3-4", 2: "v2-rabat-ouvert-tiroir-mi-sorti", 3: "v3-tiroir-sorti-contenu", 4: "v4-detail-vernis-selectif", 5: "v5-dessus-controle-jeux", 6: "v6-gros-plan-encoches-passants", 7: "v7-tiroir-sorti-soie-posee", 8: "v8-gros-plan-fleur"}[VUE]
+nom = {1: "v1-ferme-3-4", 2: "v2-rabat-ouvert-tiroir-mi-sorti", 3: "v3-tiroir-sorti-contenu", 4: "v4-detail-vernis-selectif", 5: "v5-dessus-controle-jeux", 6: "v6-gros-plan-encoches-passants", 7: "v7-tiroir-sorti-soie-posee", 8: "v8-gros-plan-fleur", 9: "v9-gros-plan-dessous-bouteille", 10: "v10-produit-bouteille-dessous-liege-fleur"}[VUE]
 suffixe = "" if VUE in (1, 4) else f"-plateau-{PLATEAU}" + ("" if VUE == 2 else f"-{'P1-calage-carton' if CALAGE == 'carton' else 'P2-calage-EVA'}")
-suffixe += f"-fleur-bleuet-{FLEUR_COUL}" if FLEUR == "bleuet" else ""
+suffixe += f"-fleur-bleuet-{FLEUR_COUL}" if FLEUR == "bleuet" and VUE not in (1, 4) else ""
+suffixe += "-dessous-liege" if DESSOUS == "liege" and VUE not in (1, 4) else ""
+suffixe += "-coasters-sous-bock" if COASTERS == "sousbock" and VUE not in (1, 4) else ""
+if VUE == 10:
+    suffixe = f"-fleur-bleuet-{FLEUR_COUL}"
 fichier = OUT / f"secret-beautanic-coffret-v5-abordable-{nom}{suffixe}-{'hd' if HD else 'lowres'}-15-12-2026"
 sc.render.filepath = str(fichier) + ".png"
 bpy.ops.render.render(write_still=True)
