@@ -4,6 +4,16 @@
 Blender 5.0 (bpy), Cycles CPU, 1280 × 720 (vue 5 : 1000 × 1000), 48 échantillons + débruitage. Scripts : `01_textures.py` (textures) et `02_scene.py` (scène et rendu, paramétrée).
 Base : rendus v4/v05 « The Drawer », note de reprise `design/REPRISE-SECRET-BEAUTANIC.md` et brief `design/BRIEF-CLAUDE-V5-DETAILS.md`.
 
+## Révision 4 (15 déc.) · fleur artificielle type bleuet, versions éco
+
+- Variante de fleur pour les versions éco (P1 carton, P2 EVA) : brin « single » de bleuet artificiel à 3 têtes, d'après la photo catalogue transmise par Clément. Modèle procédural : `fleur_bleuet.py`.
+- Morphologie reprise : une tête principale en haut, deux plus petites plus bas de part et d'autre ; fleurons en entonnoir frangé sur 2 rangs, cœur sombre, involucre écailleux vert-gris ; feuilles linéaires étroites.
+- Couleurs : bleu (référence photo) ; blanc en alternative. Les autres coloris du catalogue ne sont pas modélisés.
+- **Hypothèse** : le produit fait environ 66 cm. La tige est recoupée à environ 260 mm pour tenir couchée dans le tiroir. À confirmer : coupe à la pince ou modèle plus court ; tenue des têtes une fois couchées.
+- Fixation : les 2 passants existants sont conservés sur la tige principale, sans carte et sans réserve dans le calage.
+- Rendus : vue 8 (gros plan fleur), puis vues 3 et 7 en P1 sauge et P2 567 (bleu), plus une alternative blanche. Option `SB_FLEUR=bleuet` `SB_FLEUR_COUL=bleu|blanc`.
+- Aucun prix ni aucune référence fournisseur dans les fichiers.
+
 ## Révision 3 (15 déc.) · calages simplifiés, abordable + premium
 - **Calage carton : à mi-bouteille au maximum.** Le dessus est à 48 mm au-dessus du fond, l'axe de la bouteille à environ 48,9 mm. Le dessus suit donc la plus grande largeur de la bouteille.
 - **Découpes simples :**

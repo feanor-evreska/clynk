@@ -2,7 +2,8 @@
 Usage : python 02_scene.py <dossier_textures> <dossier_sortie> <vue> <plateau> <calage> [samples]
   vue     : 1 fermé 3/4 · 2 rabat ouvert, tiroir mi-sorti · 3 tiroir sorti, soie relevée · 4 détail vernis sélectif
             · 5 dessus orthographique du tiroir (contrôle des jeux, sans soie) · 6 gros plan encoches + passants
-            · 7 tiroir sorti, soie posée sur le contenu
+            · 7 tiroir sorti, soie posée sur le contenu · 8 gros plan fleur (sans soie)
+  env SB_FLEUR=bleuet [SB_FLEUR_COUL=bleu|blanc] : brin de bleuet artificiel 3 têtes à la place de la fleur ivoire
   plateau : sauge | 567
   calage  : carton (P1, calage découpe 50 mm) | eva (P2, mousse EVA 50 mm, même découpe)
 Cotes : packly/README.md + BRIEF-3D.md. Tout est en mm dans le code, converti en m (S).
@@ -13,6 +14,7 @@ Contenu (fleur ivoire et or + carte à 2 passants, bouteille d'après plan, soie
 import sys, os, math, random
 from pathlib import Path
 import bpy, bmesh
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I retire le dossier du script
 from mathutils import Vector, Matrix, Euler
 from shapely.geometry import Polygon, Point, box as sbox
 from shapely.ops import unary_union
@@ -20,6 +22,8 @@ from shapely.ops import unary_union
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 TEX, OUT, VUE, PLATEAU, CALAGE = Path(argv[0]), Path(argv[1]), int(argv[2]), argv[3], argv[4]
 SAMPLES = int(argv[5]) if len(argv) > 5 else 48
+FLEUR = os.environ.get("SB_FLEUR", "ivoire")  # ivoire (scène de référence) | bleuet (fleur artificielle 3 têtes)
+FLEUR_COUL = os.environ.get("SB_FLEUR_COUL", "bleu")  # bleuet : bleu | blanc
 OUT.mkdir(parents=True, exist_ok=True)
 S = 0.001
 random.seed(7)
@@ -285,7 +289,7 @@ bout(+1, ouvert); bout(-1, False)
 PX_, PY_, PZ_, E = 343.0, 343.0, 144.0, 1.7
 plateau = bpy.data.objects.new("Plateau (repère)", None); COL_PLAT.objects.link(plateau)
 x_ferme = -LX / 2 + T + 0.6 + PX_ / 2           # poussé contre le bout -X, jeu tirette côté +X
-plateau.location = V({1: x_ferme, 2: x_ferme + 175, 3: LX / 2 + 70 + PX_ / 2, 7: LX / 2 + 70 + PX_ / 2, 5: LX / 2 + 70 + PX_ / 2, 6: LX / 2 + 70 + PX_ / 2, 4: x_ferme}[VUE], 0, T + 0.4)
+plateau.location = V({1: x_ferme, 2: x_ferme + 175, 3: LX / 2 + 70 + PX_ / 2, 7: LX / 2 + 70 + PX_ / 2, 5: LX / 2 + 70 + PX_ / 2, 6: LX / 2 + 70 + PX_ / 2, 8: LX / 2 + 70 + PX_ / 2, 4: x_ferme}[VUE], 0, T + 0.4)
 boite("Plateau – fond", (PX_, PY_, E), (0, 0, E / 2), COL_PLAT, {"def": M["plateau"]}, parent=plateau)
 hp = PZ_ - E
 for nom, loc, rot in (("avant", (0, -PY_ / 2 + E / 2), 0), ("arrière", (0, PY_ / 2 - E / 2), math.pi),
@@ -549,6 +553,13 @@ bpy.data.objects.remove(bpy.data.objects["Carte amovible · quatre fentes"])
 for o in bpy.data.collections[C_FLEUR].all_objects:
     if o.parent is None:
         o.parent = fl; o.matrix_parent_inverse = Matrix.Identity(4)
+if FLEUR == "bleuet":  # on garde les 2 passants, la fleur ivoire est remplacée par le brin de bleuet
+    import fleur_bleuet
+    for o in list(bpy.data.collections[C_FLEUR].all_objects):
+        if not o.name.startswith("Passant"):
+            bpy.data.objects.remove(o)
+    br_ = fleur_bleuet.construire(COL_CONT, fl, FLEUR_COUL)
+    br_.location = V(0, 0, 1.2)  # posé sur le calage (fl est 1,2 mm sous le dessus)
 
 # leaflet A6 posé sur le calage (sous la soie)
 boite("Leaflet A6 105 × 148", (LV_W, LV_H, 0.5), (LV_X, LV_Y, ZC + 0.3), COL_CONT,
@@ -569,6 +580,12 @@ def hauteur_contenu(x, y):
             h = Z_DISQ + 50 + math.sqrt(max(0, 2500 - (x + 0.9) ** 2)) + 0.5
         elif abs(x + 0.9) < 40 and Y_ENC[0] - 4 < y < Y_ENC[-1] + 4:  # coasters debout
             h = Z_DISQ + 40 + math.sqrt(max(0, 1600 - (x + 0.9) ** 2)) + 0.5
+        elif FLEUR == "bleuet" and any((x - X_FL - hx) ** 2 + (y - hy) ** 2 < 22 ** 2 for hx, hy, _ in ((2, 118, 0), (-30, 72, 0), (29, 90, 0))):
+            h = ZC + 30  # têtes de bleuet
+        elif FLEUR == "bleuet" and abs(x - X_FL) < 30 and -125 < y < 100:  # tiges et feuilles
+            h = ZC + 5
+        elif FLEUR == "bleuet":
+            pass
         elif ((x - X_FL) / 48) ** 2 + ((y - 42) / 40) ** 2 < 1:  # corolle posée sur le calage (dôme)
             h = ZC + 4 + 32 * math.sqrt(1 - ((x - X_FL) / 48) ** 2 - ((y - 42) / 40) ** 2)
         elif abs(x - X_FL) < 22 and -125 < y < 20:  # tige, feuilles, passants
@@ -700,6 +717,12 @@ else:
         c_loc, c_cib = Vector((o_.x + 0.30, o_.y - 0.36, o_.z + 0.50)), Vector((o_.x + 0.05, o_.y + 0.0, o_.z + 0.05))
         viser(c_loc, c_cib, 42)
         cam_d.dof.use_dof = True; cam_d.dof.focus_distance = (c_cib - c_loc).length; cam_d.dof.aperture_fstop = 8
+    elif VUE == 8:  # gros plan fleur sur le calage
+        o_ = plateau.location
+        c_cib = Vector((o_.x + X_FL * S, o_.y + 0.07, o_.z + ZC * S + 0.012))
+        c_loc = c_cib + Vector((0.16, -0.22, 0.24))
+        viser(c_loc, c_cib, 55)
+        cam_d.dof.use_dof = True; cam_d.dof.focus_distance = (c_cib - c_loc).length; cam_d.dof.aperture_fstop = 5.6
     else:  # vue de dessus orthographique du tiroir sorti
         cx = plateau.location.x
         cam.location = (cx, 0, 1.2); cam.rotation_euler = (0, 0, 0)
@@ -711,8 +734,9 @@ sc.cycles.use_denoising = True; sc.cycles.max_bounces = 10; sc.cycles.transmissi
 sc.render.resolution_x, sc.render.resolution_y = (1000, 1000) if VUE == 5 else (1280, 720)
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 sc.render.image_settings.file_format = "PNG"
-nom = {1: "v1-ferme-3-4", 2: "v2-rabat-ouvert-tiroir-mi-sorti", 3: "v3-tiroir-sorti-contenu", 4: "v4-detail-vernis-selectif", 5: "v5-dessus-controle-jeux", 6: "v6-gros-plan-encoches-passants", 7: "v7-tiroir-sorti-soie-posee"}[VUE]
+nom = {1: "v1-ferme-3-4", 2: "v2-rabat-ouvert-tiroir-mi-sorti", 3: "v3-tiroir-sorti-contenu", 4: "v4-detail-vernis-selectif", 5: "v5-dessus-controle-jeux", 6: "v6-gros-plan-encoches-passants", 7: "v7-tiroir-sorti-soie-posee", 8: "v8-gros-plan-fleur"}[VUE]
 suffixe = "" if VUE in (1, 4) else f"-plateau-{PLATEAU}" + ("" if VUE == 2 else f"-{'P1-calage-carton' if CALAGE == 'carton' else 'P2-calage-EVA'}")
+suffixe += f"-fleur-bleuet-{FLEUR_COUL}" if FLEUR == "bleuet" else ""
 fichier = OUT / f"secret-beautanic-coffret-v5-abordable-{nom}{suffixe}-lowres-15-12-2026"
 sc.render.filepath = str(fichier) + ".png"
 bpy.ops.render.render(write_still=True)
