@@ -5,6 +5,13 @@ Source : rendus Blender HD révision 6 du 15-12-2026, dans ce dossier (2560 × 1
 
 Nouveautés de la révision 6 : bleuet plus détaillé, papier de soie moins moulant, dessous de bouteille en liège découpé laser (trou excentré pour la fleur, logo gravé), coasters en carton sous-bock 1,2 mm imprimés recto verso, coasters premium en liège moulé (logo débossé).
 
+## Où sont les images (état au 15-12-2026, 14 h 40)
+
+Images non déposées dans le Dropbox (le connecteur n'accepte que du texte). Elles sont dans le dépôt Git du studio, branche `claude/eloquent-hamilton-gtykic` :
+- `projects/secret-beautanic/cao/packly/rendus-hd-rev6-15-12-2026/` : HD rév. 6 **A3, A7, A8, A9, A10** ;
+- `projects/secret-beautanic/cao/packly/rendus-hd-15-12-2026/` : HD précédentes **A1, A4** (inchangées), **A2, A6** (ancien bleuet, dessous céramique), premium **PA, PB, PC** + .blend premium ;
+- C11 et C12 : basse déf seulement pour l'instant (envoyées dans la conversation Claude), HD arrêtées.
+
 ## Méthode (à respecter pour chaque image)
 
 1. **Toujours repartir du rendu Blender d'origine**, jamais d'une image déjà retouchée : sinon la dérive se cumule.
