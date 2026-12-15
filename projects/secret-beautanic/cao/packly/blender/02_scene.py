@@ -163,7 +163,8 @@ M = {
     "creme": mat_simple("Mat – Calage crème imprimé", CREME, 0.75),
     "kraft": mat_simple("Mat – Kraft (dos cannelure)", KRAFT, 0.9),
     "eva": mat_simple("Mat – Mousse EVA noire (teinte standard)", "#141615", 0.6),
-    "eva_vert": mat_simple("Mat – Impression verte sur dessus EVA (hyp.)", "#0E3A2F", 0.72),
+    "feuille": mat_simple("Mat – Feuille imprimée verte sur EVA (hyp.)", "#0E3A2F", 0.72),
+    "fente": mat_simple("Mat – Fente (ombre)", "#1B1A17", 0.9),
     "ruban": mat_simple("Mat – Ruban satin crème 25", CREME, 0.32, coat=0.2),
 }
 M["tranche_plateau"] = mat_tranche("Mat – Tranche cannelure plateau", "Y", 1.7,
@@ -302,16 +303,24 @@ def ruban(points_xz, larg=25.0, ep=0.35, nom="Tirette ruban crème 25 mm"):
     me = bpy.data.meshes.new(nom); bm.to_mesh(me); bm.free(); me.materials.append(M["ruban"])
     ob = bpy.data.objects.new(nom, me); COL_PLAT.objects.link(ob); ob.parent = plateau
     so = ob.modifiers.new("ép", "SOLIDIFY"); so.thickness = ep * S
-    sub = ob.modifiers.new("lisse", "SUBSURF"); sub.levels = 2; sub.render_levels = 2
+    sub = ob.modifiers.new("lisse", "SUBSURF"); sub.levels = 1; sub.render_levels = 1
     for p in me.polygons: p.use_smooth = True
     return ob
 
 
-xw = PX_ / 2
-if VUE == 1 or VUE == 4:
-    ruban([(xw, 60), (xw + 1.2, 75), (xw + 2.4, 92), (xw + 1.2, 108), (xw, 120)])
+# tirette : ruban 25 mm passé en double dans une fente 27 × 2 de la paroi avant (Z_F), les 2 extrémités
+# collées à plat sur la face intérieure (≈ 25 mm), la boucle dépasse à l'extérieur
+xw = PX_ / 2; xi = xw - E - 0.2; Z_F = 118.0
+for nom_, x_ in (("ext", xw + 0.02), ("int", xw - E - 0.02)):
+    boite(f"Plateau – fente tirette {nom_}", (0.1, 27.0, 2.0), (x_, 0, Z_F), COL_PLAT, {"def": M["fente"]}, parent=plateau)
+if VUE == 1 or VUE == 4:  # tiroir fermé : boucle rabattue à plat contre la paroi
+    boucle = [(xw + 0.6, Z_F - 3), (xw + 0.8, Z_F - 25), (xw + 1.1, Z_F - 48), (xw + 1.9, Z_F - 53), (xw + 1.6, Z_F - 46),
+              (xw + 1.3, Z_F - 24), (xw + 0.9, Z_F - 3)]
 else:
-    ruban([(xw, 62), (xw + 14, 66), (xw + 34, 82), (xw + 42, 100), (xw + 30, 115), (xw + 10, 119), (xw, 120)])
+    boucle = [(xw + 3, Z_F - 1.5), (xw + 14, Z_F - 6), (xw + 30, Z_F - 20), (xw + 34, Z_F - 36), (xw + 24, Z_F - 47),
+              (xw + 10, Z_F - 44), (xw + 3, Z_F - 30), (xw + 1.5, Z_F - 10), (xw + 2.5, Z_F + 0.4)]
+ruban([(xi, Z_F - 26), (xi, Z_F - 1.6), (xi + 0.4, Z_F - 0.5), (xw + 0.6, Z_F - 0.5)] + boucle +
+      [(xw + 0.6, Z_F + 0.45), (xi - 0.4, Z_F + 0.45), (xi - 0.55, Z_F - 1.6), (xi - 0.55, Z_F - 24)], ep=0.3)
 
 # rehausse 335 × 335 × 36 int. (≈ 338 × 338 × 38 ext.)
 ZR = E + 37.7; ZC = E + 89.4
@@ -373,7 +382,7 @@ trou_ds = unary_union([Point(-0.9, 0).buffer(51.0, quad_segs=24)] +
 # réserve fleur rectangulaire autour de la carte 83,5 × 242 (pétales débordants)
 X_FL = 108.8
 trou_fl = rrect(X_FL, 0, 94.0, 250.0, 1.0)
-# P1 carton : dessous céramique Ø 100 × 12 et 4 coasters liège Ø 80 × 3 debout, perpendiculaires au calage.
+# Dessous céramique Ø 100 × 12 et 4 coasters liège Ø 80 × 3 debout, perpendiculaires au calage (P1 et P2).
 # Encoche pleine largeur dans le calage du haut + encoche plus courte (corde) dans le dessus de la rehausse :
 # le disque descend de ENF mm dans la rehausse et repose sur les extrémités de l'encoche basse.
 ENF = 15.0
@@ -385,13 +394,14 @@ coins_lv = [(LV_X + sx * LV_W / 2, LV_Y - LV_H / 2) for sx in (-1, 1)]
 rect_lv = sbox(LV_X - LV_W / 2 - 2.5, LV_Y - LV_H / 2 - 2.5, LV_X + LV_W / 2 + 2.5, LV_Y + LV_H / 2 + 2.5)
 fentes_lv = [Point(c).buffer(R_ARC + 0.4, quad_segs=24).difference(Point(c).buffer(R_ARC - 0.4, quad_segs=24)).intersection(rect_lv)
              for c in coins_lv]
-if CALAGE == "carton":
-    trous = fentes_lv + [trou_bt,
-             rrect(-0.9, Y_DS, 102.0, 13.5, 1.0)] + [rrect(-0.9, yc, 82.0, 3.8, 0.8) for yc in Y_ENC]
+trous = [trou_bt, rrect(-0.9, Y_DS, 102.0, 13.5, 1.0)] + [rrect(-0.9, yc, 82.0, 3.8, 0.8) for yc in Y_ENC]
+if CALAGE == "carton":  # encoches plus courtes dans le fond : le disque descend de ENF mm et repose sur leurs extrémités
     trous_bas = [rrect(-0.9, Y_DS, corde(50) + 1, 13.5, 1.0)] + [rrect(-0.9, yc, corde(40) + 1, 3.8, 0.8) for yc in Y_ENC]
-else:  # P2 EVA : une couche, forme bouteille, dessous + coasters à plat avec encoche doigts, réserve fleur
-    trous = [trou_bt, trou_ds, trou_fl]
+    Z_DISQ = ZR - ENF
+else:  # P2 : encoches traversantes dans la mousse, disques posés sur le fond
     trous_bas = []
+    Z_DISQ = ZR
+trous = trous + fentes_lv if CALAGE == "carton" else trous
 dessus = sbox(-COTE / 2, -COTE / 2, COTE / 2, COTE / 2).difference(unary_union(trous))
 H_CAL = ZC - ZR  # ≈ 51,7
 
@@ -446,11 +456,16 @@ if CALAGE == "carton":
               {"+Z": M["tranche_rehausse"], "def": M["creme"]}, rot=(0, 0, rot), parent=plateau)
 else:
     plaque_trouee("Calage – mousse EVA 50 mm découpée", sbox(-338 / 2, -338 / 2, 338 / 2, 338 / 2).difference(
-        unary_union(trous)), H_CAL, ZR + H_CAL / 2, M["eva_vert"], M["eva"], M["eva"])
-if CALAGE == "carton":  # languettes entre fente et coin : le coin du livret passe dessous
+        unary_union(trous)), H_CAL, ZR + H_CAL / 2, M["eva"], M["eva"], M["eva"])
+    # feuille imprimée verte posée sur la mousse : mêmes découpes + fentes livret
+    plaque_trouee("Calage – feuille imprimée verte 0,5 mm", sbox(-338 / 2, -338 / 2, 338 / 2, 338 / 2).difference(
+        unary_union(trous + fentes_lv)), 0.5, ZC + 0.25, M["feuille"], M["sbs"], M["sbs"])
+    ZC += 0.5  # dessus utile = dessus de la feuille
+if True:  # languettes entre fente et coin : le coin du livret passe dessous
     for k, c in enumerate(coins_lv):
         lg_ = Point(c).buffer(R_ARC - 0.4, quad_segs=24).intersection(sbox(LV_X - LV_W / 2, LV_Y - LV_H / 2, LV_X + LV_W / 2, LV_Y + LV_H / 2))
-        plaque_trouee(f"Calage – languette livret {k + 1}", lg_, 0.5, ZC + 0.85, M["creme"], M["tranche_calage"], M["kraft"])
+        plaque_trouee(f"Calage – languette livret {k + 1}", lg_, 0.5, ZC + 0.85, M["creme"] if CALAGE == "carton" else M["feuille"],
+                      M["tranche_calage"] if CALAGE == "carton" else M["sbs"], M["kraft"] if CALAGE == "carton" else M["sbs"])
 # fond (dessus de rehausse) : carton imprimé crème, P1 et P2
 plaque_trouee("Rehausse – dessus imprimé crème", sbox(-RH / 2, -RH / 2, RH / 2, RH / 2).difference(unary_union(trous_bas))
               if trous_bas else sbox(-RH / 2, -RH / 2, RH / 2, RH / 2), E, ZR - E / 2, M["creme"], M["tranche_calage"], M["kraft"])
@@ -483,10 +498,7 @@ for o in BT_OBJS:
 # dessous de bouteille Ø 100 (céramique 567 émaillée, hyp. épaisseur 12)
 ds = tour("Dessous de bouteille Ø 100", [(0, 0.1), (0, 48), (1.5, 50), (12, 50), (12, 46), (10.5, 44), (10.5, 0.1)],
           mat=mat_simple("Mat – Céramique émaillée 567", C567, 0.12, coat=0.6))
-if CALAGE == "carton":
-    ds.location = V(-0.9, Y_DS - 6, ZR - ENF + 50); ds.rotation_euler = (-math.pi / 2, 0, 0)
-else:
-    ds.location = V(-0.9, 0, ZR + 12.5)
+ds.location = V(-0.9, Y_DS - 6, Z_DISQ + 50); ds.rotation_euler = (-math.pi / 2, 0, 0)
 
 # coasters liège Ø 80 × 3 (hyp. 4 pièces + film) : P1 debout au pied de la bouteille ; P2 à plat sous le dessous
 liege = mat_simple("Mat – Liège", "#B98E5F", 0.85)
@@ -496,17 +508,11 @@ cr = ln.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color = hexc(
 ln.links.new(nz.outputs["Fac"], cr.inputs["Fac"]); ln.links.new(cr.outputs["Color"], lb.inputs["Base Color"])
 for k in range(4):
     c_ = tour(f"Coaster liège Ø 80 – {k + 1}", [(0, 0.1), (0, 39.4), (0.3, 40), (2.7, 40), (3, 39.4), (3, 0.1)], mat=liege)
-    if CALAGE == "carton":
-        c_.location = V(-0.9, Y_ENC[k] - 1.5, ZR - ENF + 40); c_.rotation_euler = (-math.pi / 2, 0, 0)
-    else:
-        c_.location = V(-0.9, 0, ZR + 3 * k)
-if CALAGE == "eva":
-    tour("EVA – réserve coasters Ø 82 (sous logement Ø 102)", [(0, 41), (0, 51), (12, 51), (12, 41), (0, 41)],
-         mat=M["eva"]).location = V(-0.9, 0, ZR)
+    c_.location = V(-0.9, Y_ENC[k] - 1.5, Z_DISQ + 40); c_.rotation_euler = (-math.pi / 2, 0, 0)
 
 # fleur ivoire et or sur carte 83,5 × 242 à deux passants (scène de référence) : corolle vers l'arrière
 fl = bpy.data.objects.new("Fleur + carte (repère)", None); COL_CONT.objects.link(fl); fl.parent = plateau
-fl.location = V(X_FL, 0, (ZC if CALAGE == "carton" else ZR) - 1.2)  # carte retirée : passants fixés directement
+fl.location = V(X_FL, 0, ZC - 1.2)  # carte retirée : passants fixés directement
 bpy.data.objects.remove(bpy.data.objects["Carte amovible · quatre fentes"])
 for o in bpy.data.collections[C_FLEUR].all_objects:
     if o.parent is None:
@@ -526,11 +532,11 @@ def hauteur_contenu(x, y):
     rr = r_bt(y - Y_PIED)
     if rr and abs(x - X_BT) < rr:  # bouteille
         h = ZR + R_BT + 0.3 + math.sqrt(max(0, rr * rr - (x - X_BT) ** 2))
-    if CALAGE == "carton":
+    if True:
         if abs(x + 0.9) < 50 and Y_DS - 9 < y < Y_DS + 9:  # dessous céramique debout
-            h = ZR - ENF + 50 + math.sqrt(max(0, 2500 - (x + 0.9) ** 2)) + 0.5
+            h = Z_DISQ + 50 + math.sqrt(max(0, 2500 - (x + 0.9) ** 2)) + 0.5
         elif abs(x + 0.9) < 40 and Y_ENC[0] - 4 < y < Y_ENC[-1] + 4:  # coasters debout
-            h = ZR - ENF + 40 + math.sqrt(max(0, 1600 - (x + 0.9) ** 2)) + 0.5
+            h = Z_DISQ + 40 + math.sqrt(max(0, 1600 - (x + 0.9) ** 2)) + 0.5
         elif abs(x - X_FL) < 46 and 15 < y < 70:  # corolle posée sur le calage
             h = ZC + 34
         elif abs(x - X_FL) < 30 and -125 < y < 125:  # tige, feuilles, passants
