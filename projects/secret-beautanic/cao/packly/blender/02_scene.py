@@ -683,10 +683,21 @@ def soie_posee():
             d2 = np.maximum(d2, np.roll(np.roll(dur, dj, 0), di, 1))
     dur = d2 + 0.9
     z = np.maximum(dur, ZC + 0.9)
-    it = 60 + 4 * N_ // 3
+    # soie plus raide (rév. 6, retour Clément : « la soie moule trop ») : enveloppe lissée large d'abord (la soie
+    # fait pont entre les points hauts), puis relâchement long avec très peu de gravité
+    cell = 330 / N_; rr = max(1, int(14 / cell))
+    env = dur.copy()
+    for _ in range(rr):  # dilatation ≈ 14 mm
+        ep_ = np.pad(env, 1, mode="edge")
+        env = np.maximum.reduce([env, ep_[:-2, 1:-1], ep_[2:, 1:-1], ep_[1:-1, :-2], ep_[1:-1, 2:]])
+    for _ in range(3 * rr):  # lissage de l'enveloppe
+        ep_ = np.pad(env, 1, mode="edge")
+        env = 0.2 * (env + ep_[:-2, 1:-1] + ep_[2:, 1:-1] + ep_[1:-1, :-2] + ep_[1:-1, 2:])
+    z = np.maximum(np.maximum(env - 3.0, dur), ZC + 0.9)
+    it = 120 + 2 * N_
     for k in range(it):
         zp = np.pad(z, 1, mode="edge")
-        z = 0.5 * z + 0.125 * (zp[:-2, 1:-1] + zp[2:, 1:-1] + zp[1:-1, :-2] + zp[1:-1, 2:]) - 0.06
+        z = 0.5 * z + 0.125 * (zp[:-2, 1:-1] + zp[2:, 1:-1] + zp[1:-1, :-2] + zp[1:-1, 2:]) - 0.012
         z = np.maximum(z, dur)
     X, Y = np.meshgrid(xs, xs); rnd = np.random.default_rng(11)
     libre = np.clip((z - dur) / 6.0, 0, 1)  # plis surtout là où la soie est tendue / en l'air
