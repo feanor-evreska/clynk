@@ -3,7 +3,7 @@
 Usage : python -I 04_coasters.py <tex> <out> <papier|moule> [samples]
   papier : 4 coasters carton sous-bock 1,2 mm festonnés, imprimés recto verso, vue du dessus
            (rang du haut = recto, rang du bas = verso des mêmes coasters).
-  moule  : version premium moulée (fibre moulée, hypothèse) : festons arrondis, bord relevé, logo en débossage.
+  moule  : version premium en liège aggloméré moulé : festons arrondis, bord relevé, logo en débossage.
 Env : SB_HD=1 (2560 × 1440, sinon 1280 × 720).
 """
 import sys, os, math, random
@@ -124,6 +124,51 @@ def glyphes(k_=20):
     return sb, lg
 
 
+def mat_tranche_absorbant():
+    """Tranche carton sous-bock (pâte absorbante) : blanc cassé grisé, fibreux, très mat."""
+    m, nt, p = nodes_principled("Mat – Tranche carton sous-bock absorbant")
+    p.inputs["Roughness"].default_value = 1.0; p.inputs["Specular IOR Level"].default_value = 0.15
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 6000; nz.inputs["Detail"].default_value = 15
+    nz.inputs["Distortion"].default_value = 2.0; nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    cr = nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color = hexc("#CFC8B6"); cr.color_ramp.elements[1].color = hexc("#EEE9DC")
+    cr.color_ramp.elements[0].position = 0.35; cr.color_ramp.elements[1].position = 0.65
+    nt.links.new(nz.outputs["Fac"], cr.inputs["Fac"]); nt.links.new(cr.outputs["Color"], p.inputs["Base Color"])
+    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.9; bp.inputs["Distance"].default_value = 0.00008
+    nt.links.new(nz.outputs["Fac"], bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], p.inputs["Normal"])
+    return m
+
+
+def mat_liege(name, c0, c1, grain=2500, relief=None):
+    """Liège aggloméré moulé : granulés (voronoï) + bruit fin, mat ; fond du débossage plus foncé (pressage à chaud)."""
+    m, nt, p = nodes_principled(name); p.inputs["Roughness"].default_value = 0.88; p.inputs["Specular IOR Level"].default_value = 0.2
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    vo = nt.nodes.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value = grain / 3
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = grain; nz.inputs["Detail"].default_value = 8
+    nt.links.new(tc.outputs["Object"], vo.inputs["Vector"]); nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    sp = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(vo.outputs["Color"], sp.inputs[0])
+    mx = nt.nodes.new("ShaderNodeMath"); mx.operation = "MULTIPLY_ADD"; mx.inputs[1].default_value = 0.65
+    nt.links.new(sp.outputs[0], mx.inputs[0]); nt.links.new(nz.outputs["Fac"], mx.inputs[2])
+    mm = nt.nodes.new("ShaderNodeMath"); mm.operation = "MULTIPLY"; mm.inputs[1].default_value = 0.7
+    nt.links.new(mx.outputs[0], mm.inputs[0])
+    cr = nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color = hexc(c0); cr.color_ramp.elements[1].color = hexc(c1)
+    cr.color_ramp.elements[0].position = 0.3; cr.color_ramp.elements[1].position = 0.72
+    nt.links.new(mm.outputs[0], cr.inputs["Fac"]); sortie = cr.outputs["Color"]
+    if relief:  # assombrit le fond du débossage
+        mp = nt.nodes.new("ShaderNodeMapping"); k = 1000.0 / 90; mp.inputs["Scale"].default_value = (k, k, 1)
+        mp.inputs["Location"].default_value = (0.5, 0.5, 0); nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+        t = img(nt, str(relief), non_color=True); t.extension = "EXTEND"; nt.links.new(mp.outputs["Vector"], t.inputs["Vector"])
+        rp = nt.nodes.new("ShaderNodeMapRange"); rp.inputs["From Min"].default_value = 0.47; rp.inputs["From Max"].default_value = 0.25
+        nt.links.new(t.outputs["Color"], rp.inputs["Value"])
+        mi = nt.nodes.new("ShaderNodeMix"); mi.data_type = "RGBA"; mi.blend_type = "MULTIPLY"
+        nt.links.new(rp.outputs["Result"], mi.inputs["Factor"]); nt.links.new(sortie, mi.inputs[6])
+        mi.inputs[7].default_value = hexc("#8C6C55"); sortie = mi.outputs[2]
+    nt.links.new(sortie, p.inputs["Base Color"])
+    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.8; bp.inputs["Distance"].default_value = 0.0003
+    nt.links.new(mm.outputs[0], bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], p.inputs["Normal"])
+    return m
+
+
 # ───────────────────────── studio ─────────────────────────
 sol_m = mat_simple("Mat – Fond", "#ECE8DF", 0.9)
 bpy.ops.mesh.primitive_plane_add(size=3.0); sol = bpy.context.object; sol.name = "Sol"; sol.data.materials.append(sol_m)
@@ -148,7 +193,7 @@ def viser(loc, cible, focale):
 if MODE == "papier":
     EP = 1.2
     faces = [f"coaster_sousbock_{i}.png" for i in (1, 2, 3, 4)]
-    m_tr = mat_simple("Mat – Tranche carton sous-bock", "#D8D0BC", 0.95)
+    m_tr = mat_tranche_absorbant()
     paires = ((0, 1), (2, 3), (1, 0), (3, 2))  # (recto, verso) de chaque coaster, comme dans le coffret
     for k, (r_, v_) in enumerate(paires):
         for rang, (dessus, dessous) in enumerate(((r_, v_), (v_, r_))):  # rang 0 : recto visible ; rang 1 : retourné
@@ -157,13 +202,15 @@ if MODE == "papier":
                         mat_imprime_obj(f"Mat – {k}{rang} dessous", faces[dessous], 80, miroir=True)))
             o.location = V(-138 + k * 92, 47 - rang * 94, EP / 2 + 0.01)
             o.rotation_euler = (0, 0, math.radians(random.uniform(-6, 6)))
-    lampe("Clé", (-0.5, -0.4, 1.2), (0, 0, 0), 40, 1.0)
-    lampe("Remplissage", (0.6, 0.3, 0.9), (0, 0, 0), 14, 1.2)
-    viser((0, 0, 0.62), (0, 0, 0), 50)
-    nom = "v11-coasters-sous-bock-imprimes-recto-verso-vue-dessus"
+    lampe("Clé", (-0.55, -0.45, 0.6), (0, 0, 0), 20, 0.9)
+    lampe("Remplissage", (0.6, -0.3, 0.5), (0, 0, 0), 6, 1.2)
+    lampe("Contre", (0.1, 0.8, 0.35), (0, 0, 0), 12, 0.8)
+    viser((0.0, -0.45, 0.21), (0, 0.0, -0.01), 40)
+    cam_d.dof.use_dof = True; cam_d.dof.focus_distance = 0.45; cam_d.dof.aperture_fstop = 8
+    nom = "v11-coasters-sous-bock-imprimes-recto-verso-perspective"
 else:
     # version premium moulée : festons arrondis (fermeture r 2,5), bord relevé, logo débossé
-    EP = 4.0; RIM, DEB = 0.7, 0.6  # mm (hypothèses)
+    EP = 5.0; RIM, DEB = 0.5, 0.7  # mm (hypothèses)
     forme = FEST_CO.buffer(2.5, quad_segs=16).buffer(-2.5, quad_segs=16).buffer(-0.6, quad_segs=16).buffer(0.6, quad_segs=16)
     k_ = 20; N = 90 * k_
     sb, lg = glyphes()
@@ -208,11 +255,11 @@ else:
         nt.links.new(mx.outputs["Value"], bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], p.inputs["Normal"])
         return m
 
-    ECRU = ("#CBBB99", "#DCCDB0"); VERT = ("#0E3F31", "#18503F")
-    variantes = (("sb", ECRU), ("logo", ECRU), ("sb", VERT), ("logo", VERT))
+    variantes = (("sb", None), ("logo", None), ("logo", None), ("sb", None))
     pos = ((-62, 44, 8), (40, 52, -14), (-40, -50, 22), (64, -40, -4))
     for i, ((motif, coul), (x, y, rz)) in enumerate(zip(variantes, pos)):
-        m_ = mat_fibre(f"Mat – Fibre moulée {i + 1}", coul)
+        rel = carte_hauteur(i + 1, motif)
+        m_ = mat_liege(f"Mat – Liège moulé {i + 1}", "#6A4123", "#B88A5C", grain=4200, relief=rel)
         o = plaque(f"Coaster moulé {i + 1}", forme, EP, (m_, m_, m_))
         bv = o.modifiers.new("Arrondi", "BEVEL"); bv.width = 1.4 * S; bv.segments = 6; bv.limit_method = "ANGLE"; bv.angle_limit = math.radians(40)
         rm = o.modifiers.new("Remesh", "REMESH"); rm.mode = "VOXEL"; rm.voxel_size = 0.22 * S
@@ -221,7 +268,7 @@ else:
         me.materials.clear(); me.materials.append(m_)
         vg = o.vertex_groups.new(name="dessus")
         vg.add([v.index for v in me.vertices if v.co.z > (EP / 2 - 0.05) * S], 1.0, "REPLACE")
-        tx = bpy.data.textures.new(f"Relief {i + 1}", "IMAGE"); tx.image = bpy.data.images.load(str(carte_hauteur(i + 1, motif)))
+        tx = bpy.data.textures.new(f"Relief {i + 1}", "IMAGE"); tx.image = bpy.data.images.load(str(rel), check_existing=True)
         tx.extension = "EXTEND"; tx.image.colorspace_settings.name = "Non-Color"
         ds = o.modifiers.new("Relief", "DISPLACE"); ds.texture = tx; ds.texture_coords = "LOCAL"; ds.direction = "Z"
         ds.mid_level = 0.5; ds.strength = 2 * max(RIM, DEB) * S; ds.vertex_group = "dessus"
@@ -233,12 +280,12 @@ else:
         for f in me.polygons:
             f.use_smooth = True
         o.location = V(x, y, EP / 2 + 0.01); o.rotation_euler = (0, 0, math.radians(rz))
-    lampe("Rasante", (-0.75, 0.35, 0.28), (0, 0, 0), 55, 0.5)
+    lampe("Rasante", (-0.75, 0.35, 0.28), (0, 0, 0), 42, 0.5)
     lampe("Remplissage", (0.6, -0.5, 0.8), (0, 0, 0), 12, 1.2)
     lampe("Contre", (0.3, 0.8, 0.5), (0, 0, 0), 10, 0.8)
     viser((0.0, -0.36, 0.46), (0, 0.004, 0), 55)
     cam_d.dof.use_dof = True; cam_d.dof.focus_distance = 0.585; cam_d.dof.aperture_fstop = 11
-    nom = "v12-coasters-premium-fibre-moulee-logo-deboss"
+    nom = "v12-coasters-premium-liege-moule-logo-deboss"
 
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = SAMPLES; sc.cycles.use_denoising = True
 sc.render.resolution_x, sc.render.resolution_y = (2560, 1440) if HD else (1280, 720)
