@@ -113,3 +113,35 @@ Pour chaque image : coller le **préfixe commun**, puis la ligne « Change only 
   - coasters et céramique en haut à gauche ;
   - languette de ruban collée (floue) au premier plan à droite.
 - Change only : *Make the cornflower look like a high-quality fabric artificial flower: soft fabric petals with fringed tips, dark centre, scaly grey-green bud base, thin green stems. Keep exactly three flower heads.*
+
+### Premium (principe d'ouverture seulement : ne pas enrichir le contenu)
+
+Pour les 3 coffrets premium, le contenu est tourné de 90° par rapport à la révision 3 : bouteille couchée, col vers le fond, étiquette face à l'observateur. Fleur ivoire et or. Le but de ces images est de montrer **comment la boîte s'ouvre** : la retouche porte sur les matières de la boîte, pas sur le contenu.
+
+#### PA · `…premium-A-tiroir-ouvert-…-hd` : tiroir
+- Verrouillé :
+  - fourreau vert à gauche avec le médaillon « sb » et le logotype ;
+  - tiroir vert d'eau sorti à droite, intérieur crème ;
+  - tirette ruban sur le côté droit du tiroir.
+- Change only : *Make the rigid board box look like real wrapped rigid board: matte paper wrap with fine grain, crisp wrapped edges, slight paper overlap at the corners, soft floor shadow.*
+
+#### PB · `…premium-B-couvercle-ouvert-…-hd` : couvercle à charnière
+- Verrouillé :
+  - base verte ;
+  - couvercle relevé à l'arrière, avec l'intérieur imprimé (cadre festonné, texte, monogramme) ;
+  - ruban crème au couvercle et ruban de fermeture à l'avant ;
+  - calage vert.
+- Change only : *Real wrapped rigid board with matte paper texture, realistic hinge fold of the paper at the back, soft satin ribbons.*
+- Attention : le texte imprimé dans le couvercle doit rester identique. Le recoller depuis l'original si besoin.
+
+#### PC · `…premium-C-rabat-ouvert-…-hd` : rabat
+- Verrouillé :
+  - boîte verte, rabat relevé à l'arrière, avec l'intérieur imprimé ;
+  - calage crème ;
+  - logotype sur la face avant.
+- Change only : *Real folded rigid board with matte paper texture, natural fold line of the flap, soft contact shadows.*
+
+## Après retouche
+
+- Ranger les sorties à côté des originaux, avec le suffixe `-retouche-ia-<passe>`. Les originaux restent intacts.
+- Contrôle humain final, image par image, contre cette fiche : logos, textes, nombre d'éléments, couleurs.
