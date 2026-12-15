@@ -3,7 +3,7 @@ Remplace les calages A (carton découpé), B (EVA en strates) et C (carton moul�
 simplifiés générés par 02_scene.py en mode kit, aux cotes intérieures de chaque boîte :
   A tiroir 340 × 337 int. → kit carton fond 335 · B base 344 × 344 int. → kit EVA fond 342 · C 344 × 344 int. → kit carton fond 342
 Usage : python 03_premium.py <scène ABC .blend> <dossier kits (kit-A/B/C.blend)> <sortie> [samples] [échelle %]
-Stade : exploration / présentation client, basse déf.
+Stade : présentation client (principe d'ouverture). env SB_PREM_ROT (°, défaut 0), SB_HD=1.
 """
 import sys, math
 from pathlib import Path
@@ -16,6 +16,9 @@ SAMPLES = int(argv[3]) if len(argv) > 3 else 48
 ECH = int(argv[4]) if len(argv) > 4 else 50
 OUT.mkdir(parents=True, exist_ok=True)
 S = 0.001
+import os
+ROT = math.radians(float(os.environ.get("SB_PREM_ROT", "0")))  # rotation du kit (rév. 3 : 90° ; rév. 4 : 0°, tourné de 90°)
+HD = os.environ.get("SB_HD") == "1"
 FOND = 3.0 - 1.7  # dessus du fond de boîte à 3 mm ; le kit a son fond de calage à 1,7 mm de son origine
 
 bpy.ops.wm.open_mainfile(filepath=str(SRC))
@@ -35,16 +38,16 @@ for k, (sn, col_old, repere, mat, vue) in COFFRETS.items():
     inst = bpy.data.objects.new(f"{k} · inst calage simplifié {mat}", None)
     inst.instance_type = "COLLECTION"; inst.instance_collection = kit
     sc.collection.objects.link(inst)
-    # Rz(+90°) : bouteille devant (comme les calages d'origine), étiquette en haut. Le tiroir A est placé par son
+    # rév. 4 : éléments tournés de 90° par rapport à la rév. 3 (Rz(+90°), bouteille devant), étiquette en haut. Le tiroir A est placé par son
     # pivot au moment du rendu : le kit suit le pivot (repère du fond du tiroir), comme les anciennes instances.
     piv = bpy.data.objects[repere].parent
     if piv:
         inst.parent = piv; inst.matrix_parent_inverse = Matrix.Identity(4)
-    inst.matrix_basis = Matrix.Translation(Vector((0, 0, FOND * S))) @ Matrix.Rotation(math.pi / 2, 4, "Z")
+    inst.matrix_basis = Matrix.Translation(Vector((0, 0, FOND * S))) @ Matrix.Rotation(ROT, 4, "Z")
     r = sc.render
     sc.cycles.device = "CPU"; sc.cycles.samples = SAMPLES; sc.cycles.use_denoising = True
     r.resolution_percentage = ECH; r.image_settings.file_format = "PNG"
-    r.filepath = str(OUT / f"secret-beautanic-coffret-premium-{k}-{vue}-calage-simplifie-{mat}-lowres-15-12-2026.png")
+    r.filepath = str(OUT / f"secret-beautanic-coffret-premium-{k}-{vue}-calage-simplifie-{mat}-{'hd' if HD else 'lowres'}-15-12-2026.png")
     bpy.context.window.scene = sc
     bpy.ops.render.render(write_still=True, scene=sc.name)
     print("RENDU", r.filepath)

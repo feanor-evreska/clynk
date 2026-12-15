@@ -4,6 +4,15 @@
 Blender 5.0 (bpy), Cycles CPU, 1280 × 720 (vue 5 : 1000 × 1000), 48 échantillons + débruitage. Scripts : `01_textures.py` (textures) et `02_scene.py` (scène et rendu, paramétrée).
 Base : rendus v4/v05 « The Drawer », note de reprise `design/REPRISE-SECRET-BEAUTANIC.md` et brief `design/BRIEF-CLAUDE-V5-DETAILS.md`.
 
+## Révision 5 (15 déc.) · haute déf, version retenue 567 + EVA
+
+- Abordable : seule la version **plateau 567 + calage EVA (P2)** est conservée, avec le bleuet bleu (hypothèse : bleuet plutôt que fleur ivoire, conforme à la demande « versions éco »).
+- Papier de soie : la soie posée est maintenant calculée par lancer de rayons sur la géométrie réelle (calage + contenu, marge 0,9 mm, élargie de 2 mailles), puis drapée (relâchement + gravité), avec des plis doux et un froissé fin. Plus aucun élément ne traverse la soie. Maillage 220 × 220 en haute déf.
+- Ruban tirette : satin anisotrope, avec la brillance dans le sens du ruban et les fils de chaîne en léger relief. La section est légèrement bombée, la boucle a une petite torsion, et le ruban est à plat là où il est collé à l'intérieur.
+- Haute déf 2560 × 1440, 128 échantillons : vues 1, 2, 3, 4, 6, 7, 8.
+- Premium A/B/C : les éléments sont tournés de 90° par rapport à la rév. 3 (goulot vers l'arrière, étiquette face à l'observateur). Une vue par coffret montre seulement le principe d'ouverture (tiroir, couvercle à charnière, rabat).
+- Transfert vers ChatGPT pour la couche de réalisme : `rendus-hd-15-12-2026/TRANSFERT-REALISME-CHATGPT.md`.
+
 ## Révision 4 (15 déc.) · fleur artificielle type bleuet, versions éco
 
 - Variante de fleur pour les versions éco (P1 carton, P2 EVA) : brin « single » de bleuet artificiel à 3 têtes, d'après la photo catalogue transmise par Clément. Modèle procédural : `fleur_bleuet.py`.

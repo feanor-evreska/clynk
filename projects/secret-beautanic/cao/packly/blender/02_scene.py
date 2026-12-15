@@ -22,6 +22,7 @@ from shapely.ops import unary_union
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 TEX, OUT, VUE, PLATEAU, CALAGE = Path(argv[0]), Path(argv[1]), int(argv[2]), argv[3], argv[4]
 SAMPLES = int(argv[5]) if len(argv) > 5 else 48
+HD = os.environ.get("SB_HD") == "1"  # haute déf : 2560 × 1440, soie plus fine
 FLEUR = os.environ.get("SB_FLEUR", "ivoire")  # ivoire (scène de référence) | bleuet (fleur artificielle 3 têtes)
 FLEUR_COUL = os.environ.get("SB_FLEUR_COUL", "bleu")  # bleuet : bleu | blanc
 OUT.mkdir(parents=True, exist_ok=True)
@@ -299,16 +300,71 @@ for nom, loc, rot in (("avant", (0, -PY_ / 2 + E / 2), 0), ("arrière", (0, PY_ 
           {"+Z": M["tranche_plateau"], "def": M["plateau"]}, rot=(0, 0, rot), parent=plateau)
 
 # tirette ruban 25 mm, boucle sur la paroi +X
-def ruban(points_xz, larg=25.0, ep=0.35, nom="Tirette ruban crème 25 mm"):
-    bm = bmesh.new(); prev = None
-    for (x, z) in points_xz:
-        a = bm.verts.new(V(x, -larg / 2, z)); b = bm.verts.new(V(x, larg / 2, z))
-        if prev: bm.faces.new((prev[0], prev[1], b, a))
-        prev = (a, b)
+def mat_satin(nom, coul):
+    """Satin crème : brillance anisotrope dans le sens du ruban, fils de chaîne en léger relief, lisières plus mates."""
+    m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; p = nt.nodes["Principled BSDF"]
+    p.inputs["Base Color"].default_value = hexc(coul); p.inputs["Roughness"].default_value = 0.3
+    p.inputs["Anisotropic"].default_value = 0.75; p.inputs["Specular IOR Level"].default_value = 0.45
+    p.inputs["Sheen Weight"].default_value = 0.35; p.inputs["Sheen Roughness"].default_value = 0.4
+    p.inputs["Subsurface Weight"].default_value = 0.08
+    tg = nt.nodes.new("ShaderNodeTangent"); tg.direction_type = "UV_MAP"; nt.links.new(tg.outputs["Tangent"], p.inputs["Tangent"])
+    uv = nt.nodes.new("ShaderNodeUVMap"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(uv.outputs["UV"], sp.inputs[0])
+    cb = nt.nodes.new("ShaderNodeCombineXYZ")
+    mu = nt.nodes.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; mu.inputs[1].default_value = 3.0
+    mv = nt.nodes.new("ShaderNodeMath"); mv.operation = "MULTIPLY"; mv.inputs[1].default_value = 260.0  # ≈ 0,1 mm entre fils
+    nt.links.new(sp.outputs["X"], mu.inputs[0]); nt.links.new(sp.outputs["Y"], mv.inputs[0])
+    nt.links.new(mu.outputs[0], cb.inputs["X"]); nt.links.new(mv.outputs[0], cb.inputs["Y"])
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 1.0; nz.inputs["Detail"].default_value = 2.0
+    nt.links.new(cb.outputs[0], nz.inputs["Vector"])
+    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.12; bp.inputs["Distance"].default_value = 0.00005
+    nt.links.new(nz.outputs["Fac"], bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], p.inputs["Normal"])
+    return m
+
+
+M["ruban"] = mat_satin("Mat – Ruban satin crème 25 (anisotrope)", CREME)
+
+
+def ruban(points_xz, larg=25.0, ep=0.3, nom="Tirette ruban crème 25 mm", x_libre=None):
+    """Ruban 25 mm : chemin densifié (Catmull-Rom), section légèrement bombée et petite torsion sur la partie libre
+    (x > x_libre), à plat là où il est collé. UV : u le long du ruban, v en travers (pour l'anisotropie)."""
+    P = [Vector((x, 0, z)) for x, z in points_xz]
+    C = []
+    for i in range(len(P) - 1):
+        p0, p1, p2, p3 = P[max(i - 1, 0)], P[i], P[i + 1], P[min(i + 2, len(P) - 1)]
+        n = max(2, int((p2 - p1).length / 1.2))
+        for k in range(n):
+            t = k / n
+            C.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+    C.append(P[-1])
+    libre = [x_libre is not None and c.x > x_libre for c in C]
+    L = [0.0]
+    for a, b in zip(C, C[1:]): L.append(L[-1] + (b - a).length)
+    il = [i for i, f in enumerate(libre) if f]
+    l0, l1 = (L[il[0]], L[il[-1]]) if il else (0, 1)
+    NV = 9; bm = bmesh.new(); uvl = bm.loops.layers.uv.new(); rows = []
+    for i, c in enumerate(C):
+        t = (C[min(i + 1, len(C) - 1)] - C[max(i - 1, 0)]).normalized()
+        nrm = Vector((-t.z, 0, t.x))
+        u_ = (L[i] - l0) / max(1e-6, l1 - l0) if libre[i] else 0.0
+        f = math.sin(math.pi * u_) if libre[i] else 0.0
+        th = 0.13 * f * math.sin(2.1 * math.pi * u_ + 0.4)  # torsion ≈ ±7°
+        wv = Vector((0, 1, 0)) * math.cos(th) + nrm * math.sin(th)
+        row = []
+        for k in range(NV):
+            v = -1 + 2 * k / (NV - 1)
+            cup = 0.45 * f * (1 - v * v)  # bombé de la section sur la boucle
+            pt = c + wv * (v * larg / 2) + nrm * cup + Vector((0, 1.2 * f * math.sin(math.pi * u_ * 1.3), 0))
+            row.append(bm.verts.new(pt * S))
+        rows.append(row)
+    for i in range(len(rows) - 1):
+        for k in range(NV - 1):
+            fa = bm.faces.new((rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1]))
+            for lp, (a, b) in zip(fa.loops, ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))):
+                lp[uvl].uv = (L[a] / larg, b / (NV - 1))
     me = bpy.data.meshes.new(nom); bm.to_mesh(me); bm.free(); me.materials.append(M["ruban"])
     ob = bpy.data.objects.new(nom, me); COL_PLAT.objects.link(ob); ob.parent = plateau
-    so = ob.modifiers.new("ép", "SOLIDIFY"); so.thickness = ep * S
-    sub = ob.modifiers.new("lisse", "SUBSURF"); sub.levels = 1; sub.render_levels = 1
+    so = ob.modifiers.new("ép", "SOLIDIFY"); so.thickness = ep * S; so.offset = 0
+    bv = ob.modifiers.new("chanfrein", "BEVEL"); bv.width = 0.08 * S; bv.segments = 2
     for p in me.polygons: p.use_smooth = True
     return ob
 
@@ -325,7 +381,7 @@ else:
     boucle = [(xw + 3, Z_F - 1.5), (xw + 14, Z_F - 6), (xw + 30, Z_F - 20), (xw + 34, Z_F - 36), (xw + 24, Z_F - 47),
               (xw + 10, Z_F - 44), (xw + 3, Z_F - 30), (xw + 1.5, Z_F - 10), (xw + 2.5, Z_F + 0.4)]
 ruban([(xi, Z_F - 26), (xi, Z_F - 1.6), (xi + 0.4, Z_F - 0.5), (xw + 0.6, Z_F - 0.5)] + boucle +
-      [(xw + 0.6, Z_F + 0.45), (xi - 0.4, Z_F + 0.45), (xi - 0.55, Z_F - 1.6), (xi - 0.55, Z_F - 24)], ep=0.3)
+      [(xw + 0.6, Z_F + 0.45), (xi - 0.4, Z_F + 0.45), (xi - 0.55, Z_F - 1.6), (xi - 0.55, Z_F - 24)], ep=0.3, x_libre=xw + 0.7)
 
 # rehausse 335 × 335 × 36 int. (≈ 338 × 338 × 38 ext.)
 # calage du haut ramené à mi-bouteille au maximum : dessus à 48 mm au-dessus du fond (axe bouteille ≈ 48,9)
@@ -567,7 +623,7 @@ boite("Leaflet A6 105 × 148", (LV_W, LV_H, 0.5), (LV_X, LV_Y, ZC + 0.3), COL_CO
 
 # papier de soie imprimé 330 × 330
 soie_m = bpy.data.materials["Soie option B"]  # motif B vert clair sur ivoire translucide
-N_ = 96
+N_ = 220 if HD else 120
 
 
 def hauteur_contenu(x, y):
@@ -594,25 +650,59 @@ def hauteur_contenu(x, y):
 
 
 def soie_posee():
-    pts = {}
-    for j in range(N_ + 1):
-        for i in range(N_ + 1):
-            x, y = -165 + 330 * i / N_, -165 + 330 * j / N_
-            pts[i, j] = [x, y, ZC + 0.8 + (0.6 if abs(y - LV_Y) < LV_H / 2 and abs(x - LV_X) < LV_W / 2 else 0)]
-    dur = {k: hauteur_contenu(v[0], v[1]) for k, v in pts.items()}
-    for it in range(40):
-        new = {}
-        for (i, j), v in pts.items():
-            nb = [pts[a, b][2] for a, b in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)) if (a, b) in pts]
-            z = 0.5 * v[2] + 0.5 * sum(nb) / len(nb)
-            if dur[i, j]: z = max(z, dur[i, j] + 0.8)
-            z = max(z, ZC + 0.6 - (6 if it > 30 else 0))
-            new[i, j] = z
-        for k in pts: pts[k][2] = new[k]
-    for k, v in pts.items():
-        v[2] += random.uniform(-0.4, 0.4)
-        if k[0] in (0, N_) or k[1] in (0, N_): v[2] += 1.5
-    return pts
+    """Soie posée sur le contenu, sans interpénétration : hauteur dure = lancer de rayons vertical sur la géométrie réelle
+    (calage + contenu, élargie de 2 mailles pour les tiges fines), puis membrane relâchée avec un peu de gravité
+    (tente entre les points hauts, retombe sur le calage), plis doux et froissé fin, re-bloquée au-dessus du contenu."""
+    import numpy as np
+    from mathutils.bvhtree import BVHTree
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get(); inv = plateau.matrix_world.inverted()
+    vs, ps = [], []
+    for col in (COL_CONT, COL_CAL):
+        for o in col.all_objects:
+            if o.type not in ("MESH", "CURVE"):
+                continue
+            oe = o.evaluated_get(dg); me_ = oe.to_mesh()
+            if me_ is None:
+                continue
+            M_ = inv @ oe.matrix_world; b0 = len(vs)
+            vs += [(M_ @ v.co) / S for v in me_.vertices]
+            ps += [[b0 + i for i in p_.vertices] for p_ in me_.polygons]
+            oe.to_mesh_clear()
+    tree = BVHTree.FromPolygons(vs, ps)
+    n = N_ + 1; xs = np.linspace(-165, 165, n)
+    dur = np.full((n, n), ZC)
+    for j in range(n):
+        for i in range(n):
+            hit = tree.ray_cast(Vector((xs[i], xs[j], 400.0)), Vector((0, 0, -1)))
+            if hit[0] is not None:
+                dur[j, i] = max(hit[0].z, ZC - 8)
+    d2 = dur.copy()  # élargissement (max sur ±2 mailles) : rien ne passe entre deux sommets
+    for dj in range(-2, 3):
+        for di in range(-2, 3):
+            d2 = np.maximum(d2, np.roll(np.roll(dur, dj, 0), di, 1))
+    dur = d2 + 0.9
+    z = np.maximum(dur, ZC + 0.9)
+    it = 60 + 4 * N_ // 3
+    for k in range(it):
+        zp = np.pad(z, 1, mode="edge")
+        z = 0.5 * z + 0.125 * (zp[:-2, 1:-1] + zp[2:, 1:-1] + zp[1:-1, :-2] + zp[1:-1, 2:]) - 0.06
+        z = np.maximum(z, dur)
+    X, Y = np.meshgrid(xs, xs); rnd = np.random.default_rng(11)
+    libre = np.clip((z - dur) / 6.0, 0, 1)  # plis surtout là où la soie est tendue / en l'air
+    pli = np.zeros_like(z)
+    for _ in range(7):
+        a_ = rnd.uniform(0, math.pi); lam = rnd.uniform(28, 70); ph = rnd.uniform(0, 6.3)
+        pli += rnd.uniform(0.5, 1.4) * np.sin((X * math.cos(a_) + Y * math.sin(a_)) * 2 * math.pi / lam + ph) ** 3
+    froisse = np.zeros_like(z)
+    for _ in range(6):
+        a_ = rnd.uniform(0, math.pi); lam = rnd.uniform(6, 14); ph = rnd.uniform(0, 6.3)
+        froisse += 0.12 * np.sin((X * math.cos(a_) + Y * math.sin(a_)) * 2 * math.pi / lam + ph)
+    z = z + pli * (0.25 + 0.75 * libre) + froisse
+    bord = np.minimum.reduce([X + 165, 165 - X, Y + 165, 165 - Y])  # bords qui gondolent un peu
+    z = z + np.clip(1 - bord / 18, 0, 1) ** 2 * (1.5 + 1.2 * np.sin(X / 23 + Y / 31))
+    z = np.maximum(z, dur)
+    return {(i, j): [xs[i], xs[j], float(z[j, i])] for j in range(n) for i in range(n)}
 
 
 def soie_relevee():
@@ -732,12 +822,15 @@ else:
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = SAMPLES
 sc.cycles.use_denoising = True; sc.cycles.max_bounces = 10; sc.cycles.transmission_bounces = 10
 sc.render.resolution_x, sc.render.resolution_y = (1000, 1000) if VUE == 5 else (1280, 720)
+if HD:
+    sc.render.resolution_x *= 2; sc.render.resolution_y *= 2
+    sc.cycles.adaptive_threshold = 0.008; sc.render.film_transparent = False
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 sc.render.image_settings.file_format = "PNG"
 nom = {1: "v1-ferme-3-4", 2: "v2-rabat-ouvert-tiroir-mi-sorti", 3: "v3-tiroir-sorti-contenu", 4: "v4-detail-vernis-selectif", 5: "v5-dessus-controle-jeux", 6: "v6-gros-plan-encoches-passants", 7: "v7-tiroir-sorti-soie-posee", 8: "v8-gros-plan-fleur"}[VUE]
 suffixe = "" if VUE in (1, 4) else f"-plateau-{PLATEAU}" + ("" if VUE == 2 else f"-{'P1-calage-carton' if CALAGE == 'carton' else 'P2-calage-EVA'}")
 suffixe += f"-fleur-bleuet-{FLEUR_COUL}" if FLEUR == "bleuet" else ""
-fichier = OUT / f"secret-beautanic-coffret-v5-abordable-{nom}{suffixe}-lowres-15-12-2026"
+fichier = OUT / f"secret-beautanic-coffret-v5-abordable-{nom}{suffixe}-{'hd' if HD else 'lowres'}-15-12-2026"
 sc.render.filepath = str(fichier) + ".png"
 bpy.ops.render.render(write_still=True)
 if VUE == 3:
