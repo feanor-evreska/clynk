@@ -17,7 +17,7 @@ Je vous conseille de déposer votre demande auprès de la Ville dès janvier, ac
 
 Notre offre est basée sur une impression en une couleur, visible en miroir au verso. Si vous envisagez un visuel en plusieurs couleurs ou une photo, nous pourrons bien sûr l’adapter.
 
-Pour une livraison le 6 avril, il nous faudrait le fichier final et le BAT validé avant le 10 mars, au plus tard.
+Pour une livraison le 6 avril, il nous faudrait le fichier final et le BAT validé avant le 10 mars.
 
 Nous livrerons directement les drapeaux à la Ville, qui se chargera de la pose et du démontage. Les éventuels frais de la Ville ainsi que la récupération des drapeaux après l’événement ne sont pas inclus.
 
