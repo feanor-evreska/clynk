@@ -9,23 +9,25 @@
 
 Bonjour Jean,
 
-Je prends le relais de Julie pendant ses congés et vous transmets en pièce jointe notre offre pour les drapeaux du pont du Mont-Blanc.
+Je prends le relais de Julie pendant ses congés et vous transmets notre offre en pièce jointe, valable jusqu’au 4 janvier.
 
-Nous avons chiffré 12 drapeaux, comme demandé. Cependant, d'après la fiche technique de la Ville, l'alternance drapeau genevois / suisse / organisation sur les 24 mâts du pont ne laisserait que 8 mâts pour votre drapeau. Avez-vous déjà eu un retour de la Ville sur ce point ? Si le nombre est réduit, le prix unitaire reste le même. Nous avons également prévu un drapeau de réserve en option, en cas de dommage lié au vent.
+Nous avons chiffré les 12 drapeaux demandés. Toutefois, d’après la fiche technique de la Ville, seuls 8 mâts seraient disponibles pour votre organisation, les autres étant réservés aux drapeaux genevois et suisses. Avez-vous déjà eu un retour de la Ville à ce sujet ? Dans tous les cas, le prix unitaire reste inchangé. Nous avons également prévu un drapeau de réserve en option.
 
-Je vous conseille de déposer votre demande auprès de la Ville dès janvier, accompagnée d’une maquette, afin de confirmer le nombre de mâts disponibles (matfetes@ville-ge.ch – 022 418 42 88).
+L’offre comprend une impression en une couleur au format 300 × 300 cm. Le visuel sera visible des deux côtés, en miroir au verso. Si vous envisagez plusieurs couleurs ou une photo, nous adapterons l’offre en conséquence.
 
-Notre offre est basée sur une impression en une couleur, visible des deux côtés du drapeau (en miroir au verso). Si vous envisagez un visuel en plusieurs couleurs ou une photo, nous pourrons bien sûr l’adapter.
+À réception de votre fichier prêt à imprimer, nous vous enverrons un BAT pour valider notamment le sens du visuel par rapport au mât.
 
-Pour une livraison le 6 avril, il nous faudrait le fichier final et le BAT validé avant le 10 mars.
+Pour une livraison le 6 avril, compte tenu des 15 jours ouvrables de production, le fichier final et le BAT devront être validés avant le 10 mars.
 
-Nous livrerons directement les drapeaux à la Ville, qui se chargera de la pose et du démontage. La récupération des drapeaux après l’événement se fera également auprès de la Ville : je vous suggère de l’organiser avec eux lors de votre demande. Les éventuels frais de la Ville ne sont pas inclus dans notre offre.
+Je vous conseille de déposer votre demande de pavoisement auprès de la Ville dès janvier, avec le formulaire en ligne et une maquette (matfetes@ville-ge.ch – 022 418 42 88).
+
+Nous livrerons directement les drapeaux à la Ville, qui se chargera de la pose et du démontage. Vous pourrez convenir avec elle de leur récupération après l’événement. Les éventuels frais de la Ville ne sont pas inclus dans notre offre.
 
 Pouvez-vous me confirmer que le pavoisement est bien prévu du 12 au 18 avril ?
 
-Concernant les panneaux d’exposition, nous pourrons affiner la proposition de Julie dès que le format et les quantités seront définis.
+Pour les panneaux d’exposition, nous pourrons affiner la proposition de Julie dès que le format et les quantités seront définis.
 
-Je reste à votre disposition si vous avez des questions et vous souhaite de très belles fêtes de fin d’année !
+Je reste à votre disposition et vous souhaite de très belles fêtes de fin d’année !
 
 Meilleures salutations,
 
