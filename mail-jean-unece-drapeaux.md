@@ -2,41 +2,31 @@
 
 **À :** jean.rodriguez@un.org
 **Cc :** julie.chauvin@c-lynk.com, basil.thuillard@c-lynk.com, canan.delevi@c-lynk.com
-**Objet :** RE: Fabrication de drapeaux pour pavoisement du Mont Blanc
+**Objet :** RE: Fabrication de drapeaux pour pavoisement du Mont-Blanc
 **Pièce jointe :** devis QTE-00956 (PDF)
 
 ---
 
 Bonjour Jean,
 
-Je prends le relais de Julie pendant ses congés.
+Je prends le relais de Julie pendant ses congés et vous transmets en pièce jointe notre offre pour les drapeaux du pont du Mont-Blanc.
 
-Comme annoncé, vous trouverez ci-joint notre offre pour les drapeaux du pont du Mont-Blanc. Quelques points pour bien préparer votre premier pavoisement :
+Après vérification de la fiche technique de la Ville, 8 mâts seraient à votre disposition, contre les 12 initialement envisagés. Nous avons donc prévu 8 drapeaux, avec un 9ᵉ en option en cas de dommage lié au vent.
 
-- **Nombre de drapeaux :** d'après la fiche technique de la Ville, le pont compte 24 mâts en alternance drapeau genevois, drapeau suisse et drapeau de l'organisation. Cela laisse 8 mâts pour votre drapeau (4 par rive), et non 12. Notre offre porte donc sur 8 drapeaux, avec un 9e en option comme réserve en cas de dommage dû au vent.
+Je vous conseille de déposer votre demande auprès de la Ville dès janvier, accompagnée d’une maquette, afin de confirmer le nombre de mâts disponibles (matfetes@ville-ge.ch – 022 418 42 88).
 
-- **Demande à la Ville :** elle se fait par écrit au Service logistique et manifestations (Unité du matériel de fêtes), avec le formulaire disponible sur le site de la Ville et une maquette des drapeaux, puis elle passe au Conseil administratif. Je vous conseille de la déposer dès janvier pour avoir le temps de confirmer le nombre de mâts. Contact : matfetes@ville-ge.ch, 022 418 42 88.
+Notre offre est basée sur une impression en une couleur, visible en miroir au verso. Si vous envisagez un visuel en plusieurs couleurs ou une photo, nous pourrons bien sûr l’adapter.
 
-- **Fichier :** notre prix est calculé pour un visuel 1 couleur, imprimé sur une face (il apparaît en miroir au verso, avec un rendu plus clair). Si votre fichier comporte plusieurs couleurs ou une photo, merci de nous le dire pour que nous ajustions l'offre. Nous contrôlerons le fichier et vous enverrons un BAT avant production.
+Pour une livraison le 6 avril, il nous faudrait idéalement le fichier final et le BAT validé au plus tard le 10 mars.
 
-- **Planning :** la production prend 15 jours ouvrables. Pour une livraison à la Ville le mardi 6 avril, il nous faut le fichier final et le BAT validé au plus tard le mercredi 10 mars.
+Nous livrerons directement les drapeaux à la Ville, qui se chargera de la pose et du démontage. Les éventuels frais de la Ville ainsi que la récupération des drapeaux après l’événement ne sont pas inclus.
 
-- **Pose et démontage :** ils sont assurés par la Ville, nous livrons les drapeaux directement à leur service. Les éventuels frais de la Ville sont à votre charge. La récupération des drapeaux après l'événement n'est pas incluse, nous pouvons la chiffrer si besoin.
+Pouvez-vous me confirmer que le pavoisement est bien prévu du 12 au 18 avril ?
 
-Pouvez-vous me confirmer les dates exactes du pavoisement (semaine du 12 au 18 avril) ?
+Concernant les panneaux d’exposition, nous pourrons affiner la proposition de Julie dès que le format et les quantités seront définis.
 
-Pour les panneaux de l'exposition, nous restons sur la proposition indicative envoyée par Julie le 18 décembre, et vous ferons un devis ferme dès que le format et le nombre de panneaux seront confirmés.
-
-Je reste à votre disposition et vous souhaite de belles fêtes.
+Je reste à votre disposition si vous avez des questions et vous souhaite de très belles fêtes de fin d’année !
 
 Meilleures salutations,
 
-Clément Calloud
-_______________
-
-M  +41 76 819 32 30
-T  +41 22 328 32 30
-C:LYNK | what we design we can make
-Rue Pré-de-la-Fontaine 10
-1242 Satigny - Switzerland
-http://www.c-lynk.com
+Clément
